@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ project.title }} - DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'project_detail' project.pk %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.9rem;">
+        <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to project
+    </a>
+    <h1 class="page-heading">Edit Project</h1>
+    <p class="page-sub">Update your project details.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card card-inner">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.title.label }} <span class="text-danger">*</span></label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="text-danger small mt-1">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.description.label }} <span class="text-danger">*</span></label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.tech_stack.label }} <span class="text-danger">*</span></label>
+                    {{ form.tech_stack }}
+                    {% if form.tech_stack.errors %}
+                        <div class="text-danger small mt-1">{{ form.tech_stack.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary btn-lg" style="flex:1;">
+                        Save Changes
+                    </button>
+                    <a href="{% url 'project_detail' project.pk %}" class="btn btn-outline-primary btn-lg">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

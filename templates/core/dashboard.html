@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h1 class="page-heading">Dashboard</h1>
+    <p class="page-sub">Welcome back, {{ request.user.first_name|default:request.user.username }}.</p>
+</div>
+
+{% if expired_projects %}
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-4" role="alert">
+    <i class="fas fa-triangle-exclamation mt-1"></i>
+    <div>
+        <strong>GitHub token expired or invalid.</strong> The following projects may be affected:
+        <ul class="mb-0 mt-1">
+            {% for name in expired_projects %}
+                <li>{{ name }}</li>
+            {% endfor %}
+        </ul>
+        <small class="text-muted">Please reconnect your GitHub account to restore access.</small>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+
+    <!-- Projects card -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-inner h-100" style="border-color: rgba(79,124,255,.25);">
+            <div style="width:38px;height:38px;border-radius:9px;background:rgba(79,124,255,.12);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                <i class="fas fa-folder" style="color:#4f7cff;font-size:.9rem;"></i>
+            </div>
+            <div class="section-label">Projects</div>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.5;">Create and manage your development projects.</p>
+            <a href="{% url 'create_project' %}" class="btn btn-primary btn-sm mt-auto" style="width:fit-content;">
+                + New Project
+            </a>
+        </div>
+    </div>
+
+    <!-- List projects -->
+    {% if request.user.is_authenticated and projects %}
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-inner h-100" style="border-color: rgba(34,197,94,.2);">
+            <div style="width:38px;height:38px;border-radius:9px;background:rgba(34,197,94,.1);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                <i class="fas fa-list-check" style="color:#22c55e;font-size:.9rem;"></i>
+            </div>
+            <div class="section-label">My Projects</div>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.5;">View all your ongoing projects and their status.</p>
+            <a href="{% url 'list_project' %}" class="btn btn-success btn-sm mt-auto" style="width:fit-content;">
+                Browse Projects
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+
+</div>
+
+{% endblock %}

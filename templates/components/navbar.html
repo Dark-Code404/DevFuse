@@ -1,0 +1,95 @@
+<nav class="navbar navbar-expand-lg">
+    <div class="container">
+
+        <a class="navbar-brand" href="{% url 'home' %}">
+            Dev<span>Fuse</span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav ms-auto align-items-center gap-1">
+                {% if request.user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">
+                            <i class="fas fa-grid-2 me-1" style="font-size:.8rem;opacity:.7" aria-hidden="true"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'profile' %}">
+                            <i class="fas fa-user me-1" style="font-size:.8rem;opacity:.7" aria-hidden="true"></i> Profile
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'invites' %}">
+                            <i class="fas fa-envelope me-1" style="font-size:.8rem;opacity:.7" aria-hidden="true"></i> Invites
+                        </a>
+                    </li>
+
+                    <!-- Bell notification -->
+                    <li class="nav-item" style="position:relative;">
+                        <button class="nav-link" id="notifToggle" aria-label="Notifications" aria-expanded="false" aria-controls="notifDropdown" style="position:relative;background:none;border:none;cursor:pointer;">
+                            <i class="fas fa-bell" style="font-size:.9rem;opacity:.7" aria-hidden="true"></i>
+                            {% if pending_invite_count > 0 %}
+                                <span aria-label="{{ pending_invite_count }} pending invite{{ pending_invite_count|pluralize }}" style="position:absolute;top:-4px;right:-8px;background:#ef4444;color:#fff;font-size:.6rem;font-weight:700;min-width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 3px;">
+                                    {{ pending_invite_count }}
+                                </span>
+                            {% endif %}
+                        </button>
+
+                        <div id="notifDropdown" hidden style="position:absolute;right:0;top:110%;width:300px;background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;">
+                            <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border);font-size:.8rem;font-weight:600;color:var(--text);">
+                                Notifications
+                                {% if pending_invite_count > 0 %}
+                                    <span style="background:#ef4444;color:#fff;font-size:.6rem;padding:.2em .5em;border-radius:99px;margin-left:.4rem;">{{ pending_invite_count }} new</span>
+                                {% endif %}
+                            </div>
+
+                            <div style="max-height:300px;overflow-y:auto;">
+                                {% if pending_invite_count > 0 %}
+                                    <a href="{% url 'invites' %}" id="notifInviteLink" style="display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;">
+                                        <div style="width:34px;height:34px;border-radius:8px;background:rgba(79,124,255,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                            <i class="fas fa-envelope" style="font-size:.8rem;color:#4f7cff;" aria-hidden="true"></i>
+                                        </div>
+                                        <div>
+                                            <div style="font-size:.83rem;font-weight:500;color:var(--text);">You have {{ pending_invite_count }} pending invite{{ pending_invite_count|pluralize }}</div>
+                                            <div style="font-size:.75rem;color:var(--text-muted);">Click to view your invites</div>
+                                        </div>
+                                    </a>
+                                {% else %}
+                                    <div style="padding:1.5rem 1rem;text-align:center;color:var(--text-dim);font-size:.83rem;">
+                                        <i class="fas fa-bell-slash" style="font-size:1.2rem;margin-bottom:.5rem;display:block;opacity:.4;" aria-hidden="true"></i>
+                                        No new notifications
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </li>
+
+                    <!-- Theme toggle -->
+                    <li class="nav-item">
+                        <button id="theme-toggle" aria-label="Toggle dark mode">
+                            <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
+                        </button>
+                    </li>
+
+                    <li class="nav-item ms-2">
+                        <a class="btn btn-outline-primary btn-sm" href="{% url 'logout' %}">Sign out</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">Sign in</a>
+                    </li>
+                    <li class="nav-item ms-1">
+                        <a class="btn btn-primary btn-sm" href="{% url 'register' %}">Get started</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+
+    </div>
+</nav>
+
+

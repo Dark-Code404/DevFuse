@@ -1,0 +1,290 @@
+# =============================================================================
+# PRODUCTION .GITIGNORE — Django Application
+# =============================================================================
+
+
+# =============================================================================
+# SECRETS & CREDENTIALS — Never commit these. Ever.
+# =============================================================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.csr
+*.jks
+*.keystore
+*.secret
+secrets/
+credentials/
+*_credentials.json
+service-account*.json
+google-credentials*.json
+.aws/credentials
+.aws/config
+
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+.virtualenv/
+.pyenv/
+Pipfile.lock
+poetry.lock
+# ^ Remove poetry.lock from .gitignore if you want reproducible installs (recommended for apps)
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+pytestdebug.log
+nosetests.xml
+
+# mypy / pyright / pytype
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyright/
+.pytype/
+
+# Profiling
+*.prof
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# IPython
+profile_default/
+ipython_config.py
+
+
+# =============================================================================
+# DJANGO SPECIFIC
+# =============================================================================
+
+# Django secret key and settings overrides — use .env instead
+local_settings.py
+settings/local.py
+settings/production.py
+# ^ Adjust if your settings layout differs
+
+# Django database (SQLite for local dev — never commit production DB)
+*.sqlite3
+*.sqlite3-journal
+*.db
+
+# Django migrations — KEEP these in version control for team consistency.
+# Uncomment only if you have a deliberate reason to exclude them.
+# */migrations/*.py
+# !*/migrations/__init__.py
+
+# Django static files collected via collectstatic
+staticfiles/
+static_root/
+collected_static/
+
+# Django media uploads (user-generated content — never commit)
+media/
+mediafiles/
+
+# Django cache table dumps / fixture exports you don't want tracked
+*.json.bak
+
+# Celery
+celerybeat-schedule
+celerybeat-schedule.db
+celerybeat.pid
+celery-*.pid
+
+
+# =============================================================================
+# DATABASE DUMPS & BACKUPS
+# =============================================================================
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.backup
+db_backup/
+backups/
+
+
+# =============================================================================
+# DOCKER
+# =============================================================================
+docker-compose.override.yml
+docker-compose.local.yml
+.docker/
+
+
+# =============================================================================
+# INFRASTRUCTURE / TERRAFORM
+# =============================================================================
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+
+# =============================================================================
+# LOGS
+# =============================================================================
+*.log
+*.log.*
+logs/
+log/
+django.log
+gunicorn*.log
+uwsgi*.log
+nginx-access.log
+nginx-error.log
+
+
+# =============================================================================
+# EDITORS & IDEs
+# =============================================================================
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+# PyCharm / JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Vim / Neovim
+*.swp
+*.swo
+*~
+.netrwhist
+Session.vim
+
+# Emacs
+\#*\#
+.\#*
+*.elc
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Spyder
+.spyderproject.cfg
+.spyproject/
+
+
+# =============================================================================
+# OPERATING SYSTEM
+# =============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+*~
+.directory
+.Trash-*
+
+
+# =============================================================================
+# MISCELLANEOUS
+# =============================================================================
+*.pid
+*.seed
+*.pid.lock
+*.pids
+.cache/
+tmp/
+temp/
+.temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*.patch
+.sass-cache/
+node_modules/

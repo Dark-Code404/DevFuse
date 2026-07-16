@@ -1,0 +1,80 @@
+# =============================================================================
+# .dockerignore — Keep the build context lean.
+# Docker sends everything NOT listed here to the daemon.
+# A tight .dockerignore is one of the fastest size wins.
+# =============================================================================
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Python artefacts
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments — NEVER send to Docker; we rebuild inside the image
+.venv/
+venv/
+ENV/
+env/
+
+# uv cache
+.uv/
+
+# Tests and CI
+tests/
+test_*
+*_test.py
+.pytest_cache/
+.tox/
+.nox/
+htmlcov/
+.coverage
+coverage.xml
+
+# Docs
+docs/
+*.md
+!README.md
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (belt-and-suspenders — also never commit these)
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Docker files themselves (don't recurse)
+docker-compose*.yml
+Dockerfile*
+
+# Static / media collected locally
+staticfiles/
+media/
+
+# Logs
+*.log
+logs/
+
+# Migrations (remove this line if you want migrations baked in)
+# */migrations/

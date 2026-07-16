@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Create Project - DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'home' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;
+    align-items:center;gap:.35rem;margin-bottom:.9rem;">
+        <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to dashboard
+    </a>
+    <h1 class="page-heading">Create Project</h1>
+    <p class="page-sub">Set up a new project to start collaborating.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card card-inner">
+            <form method="post" id="ProjectForm" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.title.label }} <span class="text-danger">*</span></label>
+                    {{ form.title }}
+                    <div class="text-danger small mt-1" id="titleError"></div>
+                    {% if form.title.errors %}
+                        <div class="text-danger small mt-1">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.description.label }} <span class="text-danger">*</span></label>
+                    {{ form.description }}
+                    <div class="text-danger small mt-1" id="descriptionError"></div>
+                    {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.tech_stack.label }} <span class="text-danger">*</span></label>
+                    {{ form.tech_stack }}
+                    <div class="text-danger small mt-1" id="descriptionError"></div>
+                    {% if form.tech_stack.errors %}
+                        <div class="text-danger small mt-1">{{ form.tech_stack.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+                        Create Project
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+
+</div>
+
+{% endblock %}

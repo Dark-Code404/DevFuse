@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.user.get_full_name|default:profile.user.username }} - DevFuse{% endblock %}
+
+{% block content %}
+
+    <div>
+        <a href="{% url 'home' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;
+            align-items:center;gap:.35rem;margin-bottom:.9rem;">
+                <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to dashboard
+        </a>
+    </div>
+
+<!-- Header -->
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+    <div style="display:flex;align-items:center;gap:1.1rem;">
+
+        <!-- Avatar initials -->
+        <div style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#4f7cff 0%,#818cf8 100%);display:flex;align-items:center;justify-content:center;font-size:1.45rem;font-weight:700;color:#fff;flex-shrink:0;letter-spacing:-.5px;">
+            {{ profile.user.first_name|slice:":1"|upper }}{{ profile.user.last_name|slice:":1"|upper }}
+        </div>
+
+        <div>
+            <h1 style="font-size:1.35rem;font-weight:700;letter-spacing:-.4px;color:var(--text);margin-bottom:.2rem;">
+                {{ profile.user.get_full_name|default:profile.user.username }}
+            </h1>
+            <div style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;">
+                <span style="font-size:.82rem;color:var(--text-muted);">
+                    <i class="fas fa-at" style="font-size:.72rem;opacity:.55;margin-right:.25rem;"></i>{{ profile.user.username }}
+                </span>
+                <span style="font-size:.82rem;color:var(--text-muted);">
+                    <i class="fas fa-envelope" style="font-size:.72rem;opacity:.55;margin-right:.25rem;"></i>{{ profile.user.email }}
+                </span>
+                <span style="font-size:.82rem;color:var(--text-muted);">
+                    <i class="fas fa-calendar" style="font-size:.72rem;opacity:.55;margin-right:.25rem;"></i>Joined {{ profile.user.date_joined|date:"M Y" }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if is_own_profile %}
+        <a href="{% url 'edit_profile' %}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-pen me-1" style="font-size:.72rem;"></i> Edit Profile
+        </a>
+    {% endif %}
+</div>
+
+<div class="row g-3" style="max-width:860px;">
+
+    <!-- Bio -->
+    <div class="col-12">
+        <div class="card card-inner">
+            <div class="section-label">Bio</div>
+            {% if profile.bio %}
+                <p style="font-size:.9rem;color:var(--text-muted);line-height:1.8;margin:0;">{{ profile.bio }}</p>
+            {% else %}
+                <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No bio yet. <a href="{% url 'edit_profile' %}">Add one</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Skills -->
+    <div class="col-md-6">
+        <div class="card card-inner h-100">
+            <div class="section-label">Skills</div>
+            {% if profile.skills %}
+                <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+                    {% for skill in profile.get_skills %}
+                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(79,124,255,.07);color:#4f7cff;border:1px solid rgba(79,124,255,.18);">
+                            {{ skill }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No skills listed. <a href="{% url 'edit_profile' %}">Add skills</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Interests -->
+    <div class="col-md-6">
+        <div class="card card-inner h-100">
+            <div class="section-label">Interests</div>
+            {% if profile.interests %}
+                <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+                    {% for item in profile.get_interests %}
+                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(34,197,94,.07);color:#16a34a;border:1px solid rgba(34,197,94,.18);">
+                            {{ item }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No interests listed. <a href="{% url 'edit_profile' %}">Add interests</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="col-12">
+        <div class="card card-inner">
+            <div class="section-label">Tech Stack</div>
+            {% if profile.preferred_tech_stack %}
+                <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+                    {% for item in profile.get_tech_stack %}
+                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(245,158,11,.07);color:#d97706;border:1px solid rgba(245,158,11,.2);font-family:var(--mono);">
+                            {{ item }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No tech stack listed. <a href="{% url 'edit_profile' %}">Add your stack</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- GitHub + Projects side by side -->
+    <div class="col-md-6">
+        <div class="card card-inner h-100">
+            <div class="section-label">GitHub</div>
+
+            {% if github_account %}
+                <div style="display:flex;align-items:center;gap:.65rem;">
+                    <div style="width:32px;height:32px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;">
+                        <i class="fab fa-github" style="font-size:.95rem;color:var(--text);"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:.88rem;font-weight:600;color:var(--text);">{{ github_account.github_username }}</div>
+                        <div style="font-size:.75rem;color:var(--success);display:flex;align-items:center;gap:.3rem;">
+                            <span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;"></span> Connected
+                        </div>
+                    </div>
+                </div>
+                {% if is_own_profile %}
+                    <a href="{% url 'edit_connect_github' %}" class="btn btn-outline-secondary btn-sm mt-2">
+                        <i class="fas fa-pen me-1" style="font-size:.72rem;"></i> Edit
+                    </a>
+                {% endif %}
+
+            {% else %}
+                <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem;">
+                    <div style="width:32px;height:32px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;">
+                        <i class="fab fa-github" style="font-size:.95rem;color:var(--text-dim);"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:.85rem;font-weight:600;color:var(--text);">Not connected</div>
+                        <div style="font-size:.75rem;color:var(--text-dim);">Link your GitHub account</div>
+                    </div>
+                </div>
+                {% if is_own_profile %}
+                    <a href="{% url 'connect_github' %}" class="btn btn-dark btn-sm">
+                        <i class="fab fa-github me-1"></i> Connect GitHub
+                    </a>
+                {% endif %}
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card card-inner h-100">
+            <div class="section-label">Projects</div>
+            {% if projects %}
+                <div style="display:flex;flex-direction:column;gap:.45rem;">
+                    {% for project in projects|slice:":4" %}
+                        <a href="{% url 'project_detail' project.pk %}" style="display:flex;align-items:center;gap:.55rem;text-decoration:none;padding:.45rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);transition:border-color .15s;"
+                           onmouseover="this.style.borderColor='rgba(79,124,255,.35)'" onmouseout="this.style.borderColor=''">
+                            <i class="fas fa-folder" style="font-size:.73rem;color:#4f7cff;flex-shrink:0;"></i>
+                            <span style="font-size:.83rem;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ project.title }}</span>
+                        </a>
+                    {% endfor %}
+                    {% if projects.count > 4 %}
+                        <a href="{% url 'list_project' %}" style="font-size:.78rem;color:var(--accent);padding:.25rem .1rem;">
+                            +{{ projects.count|add:"-4" }} more →
+                        </a>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No projects yet. <a href="{% url 'create_project' %}">Create one</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,549 @@
+import logging
+
+import requests
+from celery.result import AsyncResult
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q, ProtectedError
+from django.dispatch import receiver
+from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
+from django.views.generic import View
+
+from auths.forms import ProfileForm
+from auths.mixins import ProfileCompleteMixin
+from auths.models import User
+from core.encryption import encrypt_token, decrypt_token
+from core.forms import CreateProjectForm, LinkRepoForm, InviteForm
+from core.mixins import NotificationMixin
+from core.models import Project, GitHubAccount, ProjectInvite, Repository, Profile
+from core.tasks import check_github_token_expire
+from core.utils import get_github_repo, parse_github_repo_url
+
+logger = logging.getLogger(__name__)
+# Create your views here.
+class HomeView(LoginRequiredMixin, ProfileCompleteMixin, NotificationMixin, View):
+    template_name = 'core/dashboard.html'
+
+    def get(self, request):
+        projects = Project.objects.filter(
+            Q(created_by=request.user) | Q(members=request.user)
+        ).distinct()
+
+        pending_invites = ProjectInvite.objects.filter(
+            receiver=request.user, status="pending"
+        )
+
+        check_github_token_expire.delay(request.user.pk)
+
+        expired_projects = list(
+            Project.objects.filter(
+                created_by=request.user,
+                repository__isnull=False,
+                created_by__githubaccount__token_is_valid=False,
+            ).values_list("title", flat=True)
+        )
+
+        context = {
+            "projects": projects,
+            "pending_invites": pending_invites,
+            "expired_projects": expired_projects,
+        }
+        context.update(self.get_notifications())
+        return render(request, self.template_name, context)
+
+class CreateProjectView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = 'core/create_project.html'
+
+    def get(self, request):
+
+        form = CreateProjectForm()
+
+        context= {"form": form}
+
+        return  render(request, self.template_name, context)
+
+    def post(self, request):
+
+        form = CreateProjectForm(request.POST)
+
+        if form.is_valid():
+            project = form.save(commit=False)
+
+            project.created_by = request.user
+
+            project.save()
+
+            project.members.add(request.user)
+
+            return redirect('home')
+
+        context = {"form": form}
+        return  render(request, self.template_name, context)
+
+
+class EditProjectView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = 'core/edit_project.html'
+
+    def get(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        form = CreateProjectForm(instance=project)
+        context = {"form": form, "project": project}
+        return render(request, self.template_name, context)
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        form = CreateProjectForm(request.POST, instance=project)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Project updated successfully.")
+            return redirect('project_detail', pk=pk)
+
+        context = {"form": form, "project": project}
+        return render(request, self.template_name, context)
+
+class DeleteProjectView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+
+        project_title = project.title
+
+        try:
+            project.delete()
+            messages.success(request, f'"{project_title}" has been deleted.')
+            return redirect('list_project')
+
+        except ProtectedError:
+            messages.error(request, f'"{project_title}" cannot be deleted because it has protected related data.')
+            return redirect('project_detail', pk=pk)
+
+        except Exception as e:
+            logger.error(f"Failed to delete project {pk}: {e}")
+            messages.error(request, "Something went wrong while deleting the project. Please try again.")
+            return redirect('project_detail', pk=pk)
+
+
+
+
+class ProjectListView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = 'core/project_list.html'
+
+    def get(self, request):
+        projects = Project.objects.filter(
+            Q(created_by=request.user) | Q(members=request.user)
+        ).distinct().order_by('-created_at')
+
+        context = {"projects": projects}
+        return  render(request, self.template_name, context)
+
+class ProjectDetailView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = 'core/project_detail.html'
+
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        project = get_object_or_404(Project, pk=pk)
+
+        if request.user != project.created_by and request.user not in project.members.all():
+            messages.error(request, "You don't have access to this project.")
+            return redirect('home')
+
+        project_tech_stack = project.get_tech_stack()
+
+        if not project_tech_stack:
+            selected_users = []
+        else:
+            half = len(project_tech_stack) / 2
+
+            already_member_ids = set(project.members.values_list('pk', flat=True))
+            already_invited_ids = set(
+                ProjectInvite.objects.filter(project=project).values_list('receiver_id', flat=True)
+            )
+
+            selected_users = []
+
+            users = User.objects.select_related('profile').all()
+
+            for user in users:
+
+                if user.pk in already_member_ids:
+                    continue
+
+                if user.pk in already_invited_ids:
+                    continue
+
+                if user == project.created_by:
+                    continue
+
+                try:
+                    user_tech_stack = user.profile.get_tech_stack()
+                except Profile.DoesNotExist:
+                    continue
+
+                matched = 0
+                for tech in user_tech_stack:
+                    if tech.lower() in [t.lower() for t in project_tech_stack]:
+                        matched += 1
+
+                if matched > half:
+                    selected_users.append(user)
+
+        context = {
+            "project": project,
+            "recommended_users": selected_users,
+        }
+        return render(request, self.template_name, context)
+
+
+class ConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "github/connect_github.html"
+
+    def get(self, request):
+        return render(request, self.template_name)
+
+    def post(self, request):
+        username = request.POST.get("github_username", "").strip()
+        token = request.POST.get("access_token", "").strip()
+
+        if not username or not token:
+            messages.error(request, "Both fields are required.")
+            return render(request, self.template_name)
+
+        try:
+            resp = requests.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5,
+            )
+        except requests.exceptions.RequestException:
+            messages.error(request, "Could not reach GitHub. Please try again.")
+            return render(request, self.template_name)
+
+        if resp.status_code != 200:
+            messages.error(request, "Invalid GitHub token.")
+            return render(request, self.template_name)
+
+        if resp.json().get("login", "").lower() != username.lower():
+            messages.error(request, "Token does not match the provided GitHub username.")
+            return render(request, self.template_name)
+
+        try:
+            encrypted = encrypt_token(token)
+        except ValueError:
+            messages.error(request, "Failed to secure token. Please try again.")
+            return render(request, self.template_name)
+
+        GitHubAccount.objects.update_or_create(
+            user=request.user,
+            defaults={"github_username": username, "access_token": encrypted},
+        )
+
+        messages.success(request, f"GitHub connected as {username}!")
+        return redirect("home")
+
+
+class EditConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "github/connect_github.html"
+
+    def get(self, request):
+        account = GitHubAccount.objects.filter(user=request.user).first()
+        if account is None:
+            messages.error(request, "No GitHub account connected yet.")
+            return redirect("connect_github")
+        return render(request, self.template_name, {"github_username": account.github_username})
+
+    def post(self, request):
+        account = GitHubAccount.objects.filter(user=request.user).first()
+        if account is None:
+            messages.error(request, "No GitHub account connected yet.")
+            return redirect("connect_github")
+
+        username = request.POST.get("github_username", "").strip()
+        token = request.POST.get("access_token", "").strip()
+
+        if not username or not token:
+            messages.error(request, "Both fields are required.")
+            return render(request, self.template_name, {"github_username": account.github_username})
+
+        try:
+            resp = requests.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5,
+            )
+        except requests.exceptions.RequestException:
+            messages.error(request, "Could not reach GitHub. Please try again.")
+            return render(request, self.template_name, {"github_username": account.github_username})
+
+        if resp.status_code != 200:
+            messages.error(request, "Invalid GitHub token.")
+            return render(request, self.template_name, {"github_username": account.github_username})
+
+        if resp.json().get("login", "").lower() != username.lower():
+            messages.error(request, "Token does not match the provided GitHub username.")
+            return render(request, self.template_name, {"github_username": account.github_username})
+
+        try:
+            encrypted = encrypt_token(token)
+        except ValueError:
+            messages.error(request, "Failed to secure token. Please try again.")
+            return render(request, self.template_name, {"github_username": account.github_username})
+
+        account.github_username = username
+        account.access_token = encrypted
+        account.token_is_valid = True
+        account.save(update_fields=["github_username", "access_token", "token_is_valid"])
+
+        messages.success(request, f"GitHub account updated to {username}!")
+        return redirect("home")
+
+
+class CreateRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Creates a new GitHub repo and links it to the project."""
+
+    def post(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+
+        try:
+            gh = request.user.githubaccount
+            plain_token = decrypt_token(gh.access_token)
+        except (GitHubAccount.DoesNotExist, ValueError):
+            messages.error(request, "Connect GitHub first.")
+            return redirect("project_detail", pk=pk)
+
+        if hasattr(project, "repository"):
+            messages.info(request, "A repository is already linked.")
+            return redirect("project_detail", pk=pk)
+
+        repo_name = project.title.lower().replace(" ", "-")
+        resp = requests.post(
+            "https://api.github.com/user/repos",
+            json={"name": repo_name, "private": False, "auto_init": True},
+            headers={"Authorization": f"token {plain_token}"},
+            timeout=5,
+        )
+
+        if resp.status_code == 201:
+            data = resp.json()
+            Repository.objects.create(
+                project=project,
+                name=data["name"],
+                url=data["html_url"],
+                repo_id=str(data["id"]),
+            )
+            messages.success(request, f'Repository "{data["name"]}" created!')
+        else:
+            error_msg = resp.json().get("message", "Unknown error")
+            messages.error(request, f"GitHub error: {error_msg}")
+
+        return redirect("project_detail", pk=pk)
+
+
+
+class LinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "github/link_repo.html"
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get("pk")
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        form = LinkRepoForm()
+        return render(request, self.template_name, {"form": form, "project": project})
+
+    def post(self, request, *args, **kwargs):
+        pk = kwargs.get("pk")
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+
+        if hasattr(project, "repository"):
+            messages.info(request, "A repository is already linked.")
+            return redirect("project_detail", pk=pk)
+
+        form = LinkRepoForm(request.POST)
+
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        repo_url = form.cleaned_data["repo_url"]
+
+        owner, repo_name = parse_github_repo_url(repo_url)
+        if owner is None:
+            form.add_error(
+                "repo_url",
+                "Enter a valid GitHub repository URL (e.g. https://github.com/owner/repo).",
+            )
+            messages.error(request, "Enter a valid GitHub repository URL")
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        try:
+            gh = request.user.githubaccount
+            plain_token = decrypt_token(gh.access_token)
+        except (GitHubAccount.DoesNotExist, ValueError):
+            messages.error(request, "No GitHub account connected. Please connect your GitHub account first.")
+            return redirect("project_detail", pk=pk)
+
+        data, error = get_github_repo(plain_token, owner, repo_name)
+        if error:
+            form.add_error("repo_url", error)
+            messages.error(request, "Enter a valid GitHub repository URL")
+
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        Repository.objects.create(
+            project=project,
+            name=repo_name,
+            url=repo_url,
+            repo_id=str(data.get("id", "")),
+        )
+        messages.success(request, "Repository linked successfully!")
+        return redirect("project_detail", pk=pk)
+
+class EditLinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "github/edit_repo.html"
+
+    def get(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+
+        if not hasattr(project, 'repository'):
+            messages.error(request, "No repository linked to this project.")
+            return redirect('project_detail', pk=pk)
+
+        form = LinkRepoForm(initial={'repo_url': project.repository.url})
+        return render(request, self.template_name, {"form": form, "project": project})
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+
+        if not hasattr(project, 'repository'):
+            messages.error(request, "No repository linked to this project.")
+            return redirect('project_detail', pk=pk)
+
+        form = LinkRepoForm(request.POST)
+
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        repo_url = form.cleaned_data['repo_url']
+
+        owner, repo_name = parse_github_repo_url(repo_url)
+        if owner is None:
+            form.add_error(
+                'repo_url',
+                'Enter a valid GitHub repository URL (e.g. https://github.com/owner/repo).',
+            )
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        try:
+            gh = request.user.githubaccount
+            plain_token = decrypt_token(gh.access_token)
+        except (GitHubAccount.DoesNotExist, ValueError):
+            messages.error(request, "GitHub account error. Please reconnect.")
+            return redirect('project_detail', pk=pk)
+
+        data, error = get_github_repo(plain_token, owner, repo_name)
+        if error:
+            form.add_error('repo_url', error)
+            return render(request, self.template_name, {"form": form, "project": project})
+
+        try:
+            repo = project.repository
+            repo.name = repo_name
+            repo.url = repo_url
+            repo.repo_id = str(data.get('id', ''))
+            repo.save()
+            messages.success(request, "Repository updated successfully!")
+            return redirect('project_detail', pk=pk)
+
+        except Exception as e:
+            logger.error(f"Failed to update repository for project {pk}: {e}")
+            messages.error(request, "Something went wrong while updating the repository. Please try again.")
+            return redirect('project_detail', pk=pk)
+class InviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "user/invites.html"
+    def get(self,request):
+        received_invite = ProjectInvite.objects.filter(receiver=request.user, status='pending')
+        context = {"invites": received_invite}
+        return render(request, self.template_name, context)
+
+    def post(self, request):
+        invite_id = request.POST.get('invite_id')
+        action = request.POST.get('action')
+        invite = get_object_or_404(ProjectInvite, pk=invite_id, receiver=request.user)
+
+        if action == "accept":
+            invite.status = "accepted"
+            invite.save()
+            invite.project.members.add(request.user)
+            messages.success(request, f'You joined "{invite.project.title}"!')
+        elif action == "reject":
+            invite.status = "rejected"
+            invite.save()
+            messages.info(request, "Invite rejected.")
+
+        return redirect("invites")
+
+
+class SendInviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = 'core/send_invite.html'
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        prefill_email = request.GET.get('email', '')
+
+        form = InviteForm(initial={'email': prefill_email})
+        context = {"form": form, "project": project}
+        return  render(request, self.template_name, context)
+
+    def post(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        form = InviteForm(request.POST)
+
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            role = form.cleaned_data['role']
+            message = form.cleaned_data['message']
+
+            try:
+                receiver = User.objects.get(email=email)
+            except User.DoesNotExist:
+                messages.error(request, "No user found with that email.")
+                return render(request, self.template_name, {"form": form, "project": project})
+
+            if receiver == request.user:
+                messages.error(request, "You can't invite yourself.")
+                context = {"form": form, "project": project}
+                return render(request, self.template_name, context)
+
+            already_exist = ProjectInvite.objects.filter(project=project, receiver=receiver, status="pending").exists()
+            if already_exist:
+                messages.warning(request, "An invite is already pending for this user.")
+                return redirect("project_detail", pk=pk)
+
+
+
+            ProjectInvite.objects.create(project=project, sender=request.user, receiver=receiver, role= role,
+                                         message=message)
+            messages.success(request, f"Invite sent to {email}!")
+            return redirect("project_detail", pk=pk)
+        context = {"form": form, "project": project}
+        return render(request, self.template_name, context)
+
+
+class QuickInviteView(LoginRequiredMixin, View):
+    def post(self, request, project_pk, user_pk):
+        project = get_object_or_404(Project, pk=project_pk)
+        receiver = get_object_or_404(User, pk=user_pk)
+
+        if request.user != project.created_by:
+            messages.error(request, "Only project owner can invite.")
+            return redirect('project_detail', pk=project_pk)
+
+        already_invited = ProjectInvite.objects.filter(project=project, receiver=receiver).exists()
+        if already_invited:
+            messages.warning(request, f"{receiver.first_name} already invited.")
+            return redirect('project_detail', pk=project_pk)
+
+        url = reverse('send_invite', kwargs={'pk': project_pk})
+        return redirect(f"{url}?email={receiver.email}")
+
