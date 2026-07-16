@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Link Repository — DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="javascript:history.back()" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.9rem;">
+        <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back
+    </a>
+    <h1 class="page-heading">Link Repository</h1>
+    <p class="page-sub">Connect an existing GitHub repository to this project.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card card-inner">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">Repository URL</label>
+                    <input type="url" name="repo_url" class="form-control" placeholder="https://github.com/user/repo">
+                    <p style="font-size:.77rem;color:var(--text-dim);margin-top:.4rem;">Paste the full URL of the GitHub repository.</p>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">
+                    <i class="fas fa-link me-2" style="font-size:.8rem;"></i> Link Repository
+                </button>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

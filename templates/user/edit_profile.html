@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile — DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'profile' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.9rem;">
+        <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to profile
+    </a>
+    <h1 class="page-heading">Edit Profile</h1>
+    <p class="page-sub">Update your public developer profile.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card card-inner">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.bio.label_tag }}</label>
+                    {{ form.bio }}
+                    {% if form.bio.errors %}
+                        <div class="text-danger small mt-1">{{ form.bio.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <hr>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.skills.label_tag }}</label>
+                    {{ form.skills }}
+                    <p style="font-size:.77rem;color:var(--text-dim);margin-top:.4rem;">Separate with commas — e.g. Python, Django, React</p>
+                    {% if form.skills.errors %}
+                        <div class="text-danger small mt-1">{{ form.skills.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">{{ form.interests.label_tag }}</label>
+                    {{ form.interests }}
+                    <p style="font-size:.77rem;color:var(--text-dim);margin-top:.4rem;">Separate with commas — e.g. Open Source, AI, DevOps</p>
+                    {% if form.interests.errors %}
+                        <div class="text-danger small mt-1">{{ form.interests.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">{{ form.preferred_tech_stack.label_tag }}</label>
+                    {{ form.preferred_tech_stack }}
+                    <p style="font-size:.77rem;color:var(--text-dim);margin-top:.4rem;">Separate with commas — e.g. PostgreSQL, Docker, AWS</p>
+                    {% if form.preferred_tech_stack.errors %}
+                        <div class="text-danger small mt-1">{{ form.preferred_tech_stack.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">
+                    Save Changes
+                </button>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

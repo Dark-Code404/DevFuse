@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Connect GitHub — DevFuse{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'home' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;
+    align-items:center;gap:.35rem;margin-bottom:.9rem;">
+        <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back
+    </a>
+    <h1 class="page-heading">Connect GitHub</h1>
+    <p class="page-sub">Link your GitHub account to create and manage repositories.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card card-inner">
+            <div style="display:flex;align-items:center;gap:.7rem;margin-bottom:1.5rem;">
+                <i class="fab fa-github" style="font-size:1.3rem;color:var(--text);"></i>
+                <span style="font-size:.9rem;font-weight:600;">GitHub Account</span>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">GitHub Username</label>
+                    <input type="text" name="github_username" value="{{ github_username|default:'' }}">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Personal Access Token</label>
+                    <input type="password" name="access_token" class="form-control" placeholder="ghp_xxxxxxxxxxxx">
+                    <p style="font-size:.77rem;color:var(--text-dim);margin-top:.45rem;line-height:1.5;">
+                        Generate a token at <a href="https://github.com/settings/tokens" target="_blank" style="color:var(--accent);">github.com/settings/tokens</a> with <code style="font-family:var(--mono);font-size:.75rem;background:var(--bg-hover);padding:.1em .35em;border-radius:4px;color:var(--text-muted);">repo</code> scope.
+                    </p>
+                </div>
+
+                <button type="submit" class="btn btn-dark" style="width:100%;">
+                    <i class="fab fa-github me-2"></i> Connect GitHub
+                </button>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

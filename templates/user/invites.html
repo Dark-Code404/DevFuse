@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Invitations — DevFuse{% endblock %}
+
+{% block content %}
+<div>
+        <a href="{% url 'home' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;
+            align-items:center;gap:.35rem;margin-bottom:.9rem;">
+                <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to dashboard
+        </a>
+    </div>
+
+<div class="mb-4">
+    <h1 class="page-heading">Invitations</h1>
+    <p class="page-sub">
+        {% if invites %}{{ invites|length }} pending invite{{ invites|length|pluralize }}{% else %}No pending invitations{% endif %}
+    </p>
+</div>
+
+{% if invites %}
+    <div class="d-flex flex-column gap-3" style="max-width:680px;">
+        {% for invite in invites %}
+        <div class="card card-inner">
+
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+
+                <div style="flex:1;">
+                    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
+                        <span style="font-size:.95rem;font-weight:600;color:var(--text);">{{ invite.project.title }}</span>
+                        <span style="font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:.2em .55em;border-radius:5px;background:rgba(79,124,255,.12);color:#818cf8;border:1px solid rgba(79,124,255,.2);">
+                            {{ invite.role }}
+                        </span>
+                    </div>
+
+                    <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-bottom:.9rem;">
+                        <span style="font-size:.8rem;color:var(--text-muted);">
+                            <i class="fas fa-user me-1" style="font-size:.7rem;opacity:.6;"></i>
+                            {{ invite.sender.first_name }} {{ invite.sender.last_name }}
+                        </span>
+                    </div>
+
+                    {% if invite.message %}
+                    <p style="font-size:.85rem;color:var(--text-muted);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem .85rem;margin:0;line-height:1.6;">
+                        "{{ invite.message }}"
+                    </p>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <hr style="margin:1.1rem 0;">
+
+            <form method="post" style="display:flex;gap:.5rem;">
+                {% csrf_token %}
+                <input type="hidden" name="invite_id" value="{{ invite.pk }}">
+                <button name="action" value="accept" class="btn btn-success btn-sm">
+                    <i class="fas fa-check me-1" style="font-size:.75rem;"></i> Accept
+                </button>
+                <button name="action" value="reject" class="btn btn-outline-primary btn-sm" style="border-color:rgba(239,68,68,.3);color:#f87171;" onmouseover="this.style.background='rgba(239,68,68,.1)'" onmouseout="this.style.background=''">
+                    <i class="fas fa-xmark me-1" style="font-size:.75rem;"></i> Decline
+                </button>
+            </form>
+
+        </div>
+        {% endfor %}
+    </div>
+
+{% else %}
+    <div class="card card-inner text-center" style="max-width:420px;padding:3rem 2rem;">
+        <div style="width:48px;height:48px;border-radius:12px;background:rgba(245,158,11,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 1.1rem;">
+            <i class="fas fa-envelope-open" style="color:var(--text-dim);font-size:1rem;"></i>
+        </div>
+        <h5 style="font-size:.9rem;font-weight:600;margin-bottom:.35rem;">No invitations</h5>
+        <p style="font-size:.82rem;color:var(--text-muted);margin:0;">You'll see project invites from teammates here.</p>
+    </div>
+{% endif %}
+
+{% endblock %}

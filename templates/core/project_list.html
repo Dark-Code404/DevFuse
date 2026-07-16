@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Projects — DevFuse{% endblock %}
+
+{% block content %}
+
+<div>
+        <a href="{% url 'home' %}" style="font-size:.82rem;color:var(--text-dim);text-decoration:none;display:inline-flex;
+            align-items:center;gap:.35rem;margin-bottom:.9rem;">
+                <i class="fas fa-arrow-left" style="font-size:.7rem;"></i> Back to dashboard
+        </a>
+    </div>
+
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+        <h1 class="page-heading">Projects</h1>
+        <p class="page-sub" style="margin-bottom:0;">
+            {% if projects %}{{ projects|length }} project{{ projects|length|pluralize }} found{% else %}No projects yet{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'create_project' %}" class="btn btn-primary">
+        + New Project
+    </a>
+</div>
+
+<div class="row g-3">
+
+
+    {% for project in projects %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-inner h-100" style="transition:border-color .2s,transform .2s;"
+             onmouseenter="this.style.borderColor='rgba(79,124,255,.35)';this.style.transform='translateY(-2px)'"
+             onmouseleave="this.style.borderColor='';this.style.transform=''">
+
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.85rem;">
+                <div style="width:34px;height:34px;border-radius:8px;background:rgba(79,124,255,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas fa-folder" style="color:#4f7cff;font-size:.8rem;"></i>
+                </div>
+            </div>
+
+            <h5 style="font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:.45rem;letter-spacing:-.2px;">
+                {{ project.title }}
+            </h5>
+
+            <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;flex:1;margin-bottom:1.25rem;">
+                {{ project.description|truncatechars:110|default:"No description provided." }}
+            </p>
+
+            <a href="{% url 'project_detail' project.pk %}" class="btn btn-outline-primary btn-sm" style="width:fit-content;">
+                View Details <i class="fas fa-arrow-right ms-1" style="font-size:.7rem;"></i>
+            </a>
+
+        </div>
+    </div>
+
+    {% empty %}
+    <div class="col-12">
+        <div class="card card-inner text-center" style="padding:3.5rem 2rem;">
+            <div style="width:52px;height:52px;border-radius:12px;background:rgba(79,124,255,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;">
+                <i class="fas fa-folder-open" style="color:var(--text-dim);font-size:1.1rem;"></i>
+            </div>
+            <h5 style="font-size:.95rem;font-weight:600;margin-bottom:.4rem;">No projects yet</h5>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1.5rem;">Create your first project to start collaborating with your team.</p>
+            <div>
+                <a href="{% url 'create_project' %}" class="btn btn-primary btn-sm">
+                    + Create Project
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+
+{% endblock %}

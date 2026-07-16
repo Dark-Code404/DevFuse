@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login | JobScout{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6 col-xl-5">
+        <div class="content-card">
+            <h1 class="card-title text-center">Welcome Back!</h1>
+            <p class="text-center card-subtitle-text">Log in to continue your journey.</p>
+            <form method="post" id="loginForm">
+                {% csrf_token %}
+
+
+                <div class="form-section">
+
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.email.label }}</label>
+                        {{ form.email }}
+                        <div class="text-danger small mt-1" id="emailError"></div>
+
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1">{{ form.email.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.password.label }}</label>
+                        {{ form.password }}
+                        <div class="text-danger small mt-1" id="passwordError"></div>
+
+                        {% if form.password.errors %}
+                            <div class="text-danger small mt-1">{{ form.password.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Log In
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="text-center mt-4">
+                <p>Don't have an account? <a href="{% url 'register' %}" class="fw-bold">Sign up here</a></p>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    let valid = true;
+
+    const emailInput = document.getElementById('id_email');
+    const emailError = document.getElementById('emailError');
+    emailError.textContent = '';
+    const email = emailInput.value.trim();
+
+    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$|^[a-zA-Z0-9._-]{3,20}$/;
+    if (!emailPattern.test(email)) {
+        emailError.textContent = 'Enter a valid email or username (3–20 characters, letters, numbers, ., _, -).';
+        valid = false;
+    }
+
+    const passwordInput = document.getElementById('id_password');
+    const passwordError = document.getElementById('passwordError');
+    passwordError.textContent = '';
+    const password = passwordInput.value;
+
+    if (password.length < 6) {
+        passwordError.textContent = 'Password must be at least 6 characters.';
+        valid = false;
+    }
+
+    if (!valid) e.preventDefault();
+});
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('form input:not([type="checkbox"])').forEach(input => {
+            input.classList.add('form-control');
+        });
+    });
+</script>
+{% endblock %}
