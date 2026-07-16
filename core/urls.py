@@ -16,7 +16,7 @@ from core.views import (
     QuickInviteView,
     EditProjectView,
     DeleteProjectView,
-    EditLinkRepoView, EditConnectGitHubView
+    EditLinkRepoView, EditConnectGitHubView, FindProjectView
 )
 
 urlpatterns = [
@@ -37,6 +37,8 @@ urlpatterns +=[
     path("projects/<int:pk>/link-repo/", LinkRepoView.as_view(), name="link_repo"),
     path("github/connect/", ConnectGitHubView.as_view(), name="connect_github"),
     path('github/edit/', EditConnectGitHubView.as_view(), name='edit_connect_github'),
+
+    path("all-projects/", FindProjectView.as_view(), name="all_projects"),
 
 ]
 

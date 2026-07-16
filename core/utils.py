@@ -1,7 +1,13 @@
+import hashlib
+import hmac
 import logging
 from urllib.parse import urlparse
 
 import requests
+from django.core.paginator import Paginator
+from django.db.models import QuerySet
+from django.http import HttpRequest
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
@@ -47,3 +53,46 @@ def parse_github_repo_url(repo_url: str) -> tuple:
         return None, None
 
     return path_parts[0], path_parts[1]
+
+
+
+
+def paginate(request: HttpRequest, queryset: QuerySet | list, per_page: int = 10):
+    """Paginate a queryset or list and return the requested page."""
+    paginator = Paginator(queryset, per_page)
+    page_number = request.GET.get("page")
+    return paginator.get_page(page_number)
+
+
+def is_rate_limited(key: str, limit: int = 5, window: int = 60) -> bool:
+    """
+    Fixed-window rate limiter backed by Django's cache framework.
+
+    A minimal custom implementation: fewer dependencies, full control over key structure and error handling,
+    direct integration with the cache backend.
+    """
+    cache_key = f"ratelimit:{key}"
+
+    if cache.add(cache_key, 1, window):
+        return False
+
+    try:
+        count = cache.incr(cache_key)
+    except ValueError:
+        cache.set(cache_key, 1, window)
+        return False
+
+    return count > limit
+
+
+def rate_limit_token(value: str) -> str:
+    """
+    Keyed HMAC-SHA256 token for use in rate-limit cache keys. Prevents raw PII (emails, IPs) from appearing in Redis
+    key space. Keyed on SECRET_KEY so tokens cannot be enumerated without it.
+    """
+    from django.conf import settings
+    return hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        value.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()

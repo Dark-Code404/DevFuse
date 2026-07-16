@@ -18,7 +18,7 @@ from core.forms import CreateProjectForm, LinkRepoForm, InviteForm
 from core.mixins import NotificationMixin
 from core.models import Project, GitHubAccount, ProjectInvite, Repository, Profile
 from core.tasks import check_github_token_expire
-from core.utils import get_github_repo, parse_github_repo_url
+from core.utils import get_github_repo, parse_github_repo_url, paginate
 
 logger = logging.getLogger(__name__)
 # Create your views here.
@@ -145,9 +145,9 @@ class ProjectDetailView(LoginRequiredMixin, ProfileCompleteMixin, View):
         pk = kwargs.get('pk')
         project = get_object_or_404(Project, pk=pk)
 
-        if request.user != project.created_by and request.user not in project.members.all():
-            messages.error(request, "You don't have access to this project.")
-            return redirect('home')
+        # if request.user != project.created_by and request.user not in project.members.all():
+        #     messages.error(request, "You don't have access to this project.")
+        #     return redirect('home')
 
         project_tech_stack = project.get_tech_stack()
 
@@ -547,3 +547,15 @@ class QuickInviteView(LoginRequiredMixin, View):
         url = reverse('send_invite', kwargs={'pk': project_pk})
         return redirect(f"{url}?email={receiver.email}")
 
+
+class FindProjectView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    template_name = "core/find_project.html"
+
+    def get(self, request, *args, **kwargs):
+
+        project_list = Project.objects.all().order_by('-id')
+        page_obj = paginate(request, project_list, per_page=9)
+        context = {
+            "page_obj": page_obj,
+        }
+        return render(request, self.template_name, context)
