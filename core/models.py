@@ -40,6 +40,12 @@ class Profile(models.Model):
     def get_tech_stack(self):
         return [t.strip() for t in self.preferred_tech_stack.split(",") if t.strip()]
 
+    def save(self, *args, **kwargs):
+        self.profile_completed = bool(
+            self.bio and self.skills and self.interests and self.preferred_tech_stack
+        )
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.user.username
 

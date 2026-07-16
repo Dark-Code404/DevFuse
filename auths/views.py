@@ -74,7 +74,7 @@ class ProfileView(LoginRequiredMixin, View):
         else:
             user = request.user
 
-        profile, _ = Profile.objects.get_or_create(user=user)
+        profile = user.get_user_profile()
         projects = Project.objects.filter(members=user)
         github_account = GitHubAccount.objects.filter(user=user).first()
 
@@ -97,14 +97,7 @@ class EditProfileView(LoginRequiredMixin, View):
         profile, _ = Profile.objects.get_or_create(user=request.user)
         form = ProfileForm(request.POST, instance=profile)
         if form.is_valid():
-            profile_form = form.save(commit=False)
-
-            if profile_form.bio and profile_form.skills and profile_form.interests and profile_form.preferred_tech_stack:
-                profile_form.profile_completed = True
-            else:
-                profile_form.profile_completed = False
-
-            profile_form.save()
+            form.save()
             messages.success(request, "Profile updated!")
             return redirect("profile")
         return render(request, self.template_name, {"form": form})

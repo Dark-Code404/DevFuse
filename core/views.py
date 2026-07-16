@@ -10,6 +10,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.views.generic import View
 
+from auths.forms import ProfileForm
 from auths.mixins import ProfileCompleteMixin
 from auths.models import User
 from core.encryption import encrypt_token, decrypt_token
@@ -25,8 +26,6 @@ class HomeView(LoginRequiredMixin, ProfileCompleteMixin, NotificationMixin, View
     template_name = 'core/dashboard.html'
 
     def get(self, request):
-        logger.debug("Get request")
-        logger.info("Get request")
         projects = Project.objects.filter(
             Q(created_by=request.user) | Q(members=request.user)
         ).distinct()
@@ -35,14 +34,15 @@ class HomeView(LoginRequiredMixin, ProfileCompleteMixin, NotificationMixin, View
             receiver=request.user, status="pending"
         )
 
-        task = check_github_token_expire.delay(request.user.pk)
+        check_github_token_expire.delay(request.user.pk)
 
-        try:
-            expired_projects = AsyncResult(task.id).get(timeout=5)
-        except Exception as e:
-            print(f"Exception: {e}")
-
-            expired_projects = []
+        expired_projects = list(
+            Project.objects.filter(
+                created_by=request.user,
+                repository__isnull=False,
+                created_by__githubaccount__token_is_valid=False,
+            ).values_list("title", flat=True)
+        )
 
         context = {
             "projects": projects,
@@ -149,42 +149,45 @@ class ProjectDetailView(LoginRequiredMixin, ProfileCompleteMixin, View):
             messages.error(request, "You don't have access to this project.")
             return redirect('home')
 
-        project_tech_stack = [t.strip() for t in project.tech_stack.split(',')]
+        project_tech_stack = project.get_tech_stack()
 
-        half = len(project_tech_stack) / 2
+        if not project_tech_stack:
+            selected_users = []
+        else:
+            half = len(project_tech_stack) / 2
 
-        already_members = project.members.all()
+            already_member_ids = set(project.members.values_list('pk', flat=True))
+            already_invited_ids = set(
+                ProjectInvite.objects.filter(project=project).values_list('receiver_id', flat=True)
+            )
 
-        already_invited = ProjectInvite.objects.filter(project=project).values_list('receiver_id', flat=True)
+            selected_users = []
 
+            users = User.objects.select_related('profile').all()
 
-        selected_users = []
+            for user in users:
 
-        users = User.objects.select_related('profile').all()
+                if user.pk in already_member_ids:
+                    continue
 
-        for user in users:
+                if user.pk in already_invited_ids:
+                    continue
 
-            if user.pk in already_members:
-                continue
+                if user == project.created_by:
+                    continue
 
-            if user.pk in already_invited:
-                continue
+                try:
+                    user_tech_stack = user.profile.get_tech_stack()
+                except Profile.DoesNotExist:
+                    continue
 
-            if user == project.created_by:
-                continue
+                matched = 0
+                for tech in user_tech_stack:
+                    if tech.lower() in [t.lower() for t in project_tech_stack]:
+                        matched += 1
 
-            try:
-                user_tech_stack = user.profile.get_tech_stack()
-            except Profile.DoesNotExist:
-                continue
-
-            matched = 0
-            for tech in user_tech_stack:
-                if tech.lower() in [t.lower() for t in project_tech_stack]:
-                    matched += 1
-
-            if matched > half:
-                selected_users.append(user)
+                if matched > half:
+                    selected_users.append(user)
 
         context = {
             "project": project,
@@ -207,12 +210,15 @@ class ConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
             messages.error(request, "Both fields are required.")
             return render(request, self.template_name)
 
-
-        resp = requests.get(
-            "https://api.github.com/user",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=5,
-        )
+        try:
+            resp = requests.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5,
+            )
+        except requests.exceptions.RequestException:
+            messages.error(request, "Could not reach GitHub. Please try again.")
+            return render(request, self.template_name)
 
         if resp.status_code != 200:
             messages.error(request, "Invalid GitHub token.")
@@ -224,7 +230,7 @@ class ConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
 
         try:
             encrypted = encrypt_token(token)
-        except ValueError as e:
+        except ValueError:
             messages.error(request, "Failed to secure token. Please try again.")
             return render(request, self.template_name)
 
@@ -471,7 +477,7 @@ class InviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
             messages.success(request, f'You joined "{invite.project.title}"!')
         elif action == "reject":
             invite.status = "rejected"
-
+            invite.save()
             messages.info(request, "Invite rejected.")
 
         return redirect("invites")

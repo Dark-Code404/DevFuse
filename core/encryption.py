@@ -8,6 +8,18 @@ def _get_fernet():
         raise ValueError("GITHUB_TOKEN_ENCRYPTION_KEY is not set in settings.")
     return Fernet(key.encode() if isinstance(key, str) else key)
 
+
+def is_valid_fernet_key(key) -> bool:
+    """Return True if `key` is a usable Fernet key, False otherwise."""
+    if not key:
+        return False
+    try:
+        Fernet(key.encode() if isinstance(key, str) else key)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
 def encrypt_token(plain_token: str) -> str:
     """Encrypt a plain text token. Returns ciphertext string."""
     if not plain_token:

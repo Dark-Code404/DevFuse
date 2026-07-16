@@ -27,6 +27,13 @@ def check_github_token_expire(user_id):
         if gh.token_is_valid:
             logger.debug("Token cache hit (valid) for user_id=%s", user_id)
             return []
+        logger.debug("Token cache hit (invalid) for user_id=%s", user_id)
+        return list(
+            Project.objects.filter(
+                created_by_id=user_id,
+                repository__isnull=False,
+            ).values_list("title", flat=True)
+        )
 
     logger.info("Checking GitHub token for user_id=%s", user_id)
 

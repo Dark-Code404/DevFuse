@@ -79,19 +79,15 @@ class ProfileForm(BaseFormMixin, ModelForm):
             "bio": forms.Textarea(attrs={
                 "class": "form-control",
                 "rows": 3,
-                "placeholder": "Tell us about yourself..."
             }),
             "skills": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "e.g. Python, Django, React"
             }),
             "preferred_tech_stack": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "e.g. PostgreSQL, Docker, AWS"
             }),
             "interests": forms.TextInput(attrs={
                 "class": "form-control",
-                "placeholder": "e.g. Open Source, AI, DevOps"
             }),
         }
 
