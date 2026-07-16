@@ -78,6 +78,7 @@
         <div class="card card-inner">
             <div class="section-label">Repository</div>
 
+    {% if request.user in project.members.all %}
             {% if project.repository %}
             <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
                 <div style="width:34px;height:34px;border-radius:8px;background:rgba(34,197,94,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -140,10 +141,13 @@
                 <p style="font-size:.85rem;color:var(--text-dim);margin:0;">No repository linked yet.</p>
             {% endif %}
         </div>
+    {% else %}
+        <p style="font-size:.85rem;color:var(--text-dim);margin:0;">You are not member yet.</p>
+    {% endif %}
     </div>
 
 
-{% if recommended_users %}
+{% if recommended_users and request.user == project.created_by%}
 <div class="col-12">
     <div class="card card-inner">
         <div class="section-label">Recommended Members</div>

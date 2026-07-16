@@ -56,6 +56,22 @@
     </div>
     {% endif %}
 
+    {% if request.user.is_authenticated %}
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-inner h-100" style="border-color: rgba(34,197,94,.2);">
+            <div style="width:38px;height:38px;border-radius:9px;background:rgba(34,197,94,.1);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                <i class="fas fa-list-check" style="color:#22c55e;font-size:.9rem;"></i>
+            </div>
+            <div class="section-label">Find Projects</div>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.5;">find all
+                projects and send join request.</p>
+            <a href="{% url 'all_projects' %}" class="btn btn-success btn-sm mt-auto" style="width:fit-content;">
+                Browse Projects
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
 
 </div>
 
