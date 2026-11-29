@@ -8,6 +8,7 @@ from celery.result import AsyncResult
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import IntegrityError
 from django.db.models import Q, ProtectedError
 from django.dispatch import receiver
 from django.shortcuts import render, redirect, get_object_or_404
@@ -334,13 +335,16 @@ class CreateRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
 
         if resp.status_code == 201:
             data = resp.json()
-            Repository.objects.create(
-                project=project,
-                name=data["name"],
-                url=data["html_url"],
-                repo_id=str(data["id"]),
-            )
-            messages.success(request, f'Repository "{data["name"]}" created!')
+            try:
+                Repository.objects.create(
+                    project=project,
+                    name=data["name"],
+                    url=data["html_url"],
+                    repo_id=str(data["id"]),
+                )
+                messages.success(request, f'Repository "{data["name"]}" created!')
+            except IntegrityError:
+                messages.info(request, "A repository is already linked.")
         else:
             error_msg = resp.json().get("message", "Unknown error")
             messages.error(request, f"GitHub error: {error_msg}")
@@ -362,6 +366,9 @@ class LinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
     def get(self, request, *args, **kwargs):
         pk = kwargs.get("pk")
         project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        if hasattr(project, "repository"):
+            messages.info(request, "A repository is already linked.")
+            return redirect("project_detail", pk=pk)
         return self._render(request, LinkRepoForm(), project)
 
     def post(self, request, *args, **kwargs):
@@ -401,12 +408,16 @@ class LinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
             messages.error(request, error)
             return self._render(request, form, project)
 
-        Repository.objects.create(
-            project=project,
-            name=repo_name,
-            url=repo_url,
-            repo_id=str(data.get("id", "")),
-        )
+        try:
+            Repository.objects.create(
+                project=project,
+                name=repo_name,
+                url=repo_url,
+                repo_id=str(data.get("id", "")),
+            )
+        except IntegrityError:
+            messages.info(request, "A repository is already linked.")
+            return redirect("project_detail", pk=pk)
         messages.success(request, "Repository linked successfully!")
         return redirect("project_detail", pk=pk)
 

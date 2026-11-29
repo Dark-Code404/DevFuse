@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 from cryptography.fernet import Fernet
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -220,6 +221,18 @@ class LinkOwnRepoOnlyTests(TestCase):
         self.assertRedirects(resp, reverse("project_detail", args=[self.project.pk]))
         mock_delete.assert_not_called()
         self.assertFalse(Repository.objects.filter(pk=repo.pk).exists())
+
+    @patch(
+        "core.utils.requests.get",
+        return_value=Mock(status_code=200, json=lambda: {"id": 42, "owner": {"login": "octo"}}),
+    )
+    @patch("core.views.Repository.objects.create", side_effect=IntegrityError)
+    def test_concurrent_link_repo_handles_integrity_error(self, mock_create, mock_get):
+        resp = self.client.post(
+            reverse("link_repo", args=[self.project.pk]),
+            {"repo_url": "https://github.com/octo/my-repo"},
+        )
+        self.assertRedirects(resp, reverse("project_detail", args=[self.project.pk]))
 
     @patch(
         "core.utils.requests.get",
