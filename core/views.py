@@ -8,6 +8,7 @@ from django.db.models import Q, ProtectedError
 from django.dispatch import receiver
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.views.generic import View
 
 from auths.forms import ProfileForm
@@ -17,8 +18,7 @@ from core.encryption import encrypt_token, decrypt_token
 from core.forms import CreateProjectForm, LinkRepoForm, InviteForm
 from core.mixins import NotificationMixin
 from core.models import Project, GitHubAccount, ProjectInvite, Repository, Profile
-from core.tasks import check_github_token_expire
-from core.utils import get_github_repo, parse_github_repo_url
+from core.utils import get_github_repo, parse_github_repo_url, sync_github_token_status
 
 logger = logging.getLogger(__name__)
 # Create your views here.
@@ -34,15 +34,11 @@ class HomeView(LoginRequiredMixin, ProfileCompleteMixin, NotificationMixin, View
             receiver=request.user, status="pending"
         )
 
-        check_github_token_expire.delay(request.user.pk)
-
-        expired_projects = list(
-            Project.objects.filter(
-                created_by=request.user,
-                repository__isnull=False,
-                created_by__githubaccount__token_is_valid=False,
-            ).values_list("title", flat=True)
-        )
+        # 5-min TTL on GET page loads (see sync_github_token_status); action views check live
+        expired_projects = []
+        owned_with_repo = Project.objects.filter(created_by=request.user, repository__isnull=False)
+        if owned_with_repo.exists() and not sync_github_token_status(request.user):
+            expired_projects = list(owned_with_repo.values_list("title", flat=True))
 
         context = {
             "projects": projects,
@@ -189,9 +185,14 @@ class ProjectDetailView(LoginRequiredMixin, ProfileCompleteMixin, View):
                 if matched > half:
                     selected_users.append(user)
 
+        token_invalid = False
+        if hasattr(project, "repository") and request.user == project.created_by:
+            token_invalid = not sync_github_token_status(request.user)
+
         context = {
             "project": project,
             "recommended_users": selected_users,
+            "token_invalid": token_invalid,
         }
         return render(request, self.template_name, context)
 
@@ -236,7 +237,12 @@ class ConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
 
         GitHubAccount.objects.update_or_create(
             user=request.user,
-            defaults={"github_username": username, "access_token": encrypted},
+            defaults={
+                "github_username": username,
+                "access_token": encrypted,
+                "token_is_valid": True,
+                "last_checked": timezone.now(),
+            },
         )
 
         messages.success(request, f"GitHub connected as {username}!")
@@ -293,7 +299,8 @@ class EditConnectGitHubView(LoginRequiredMixin, ProfileCompleteMixin, View):
         account.github_username = username
         account.access_token = encrypted
         account.token_is_valid = True
-        account.save(update_fields=["github_username", "access_token", "token_is_valid"])
+        account.last_checked = timezone.now()
+        account.save(update_fields=["github_username", "access_token", "token_is_valid", "last_checked"])
 
         messages.success(request, f"GitHub account updated to {username}!")
         return redirect("home")
@@ -458,6 +465,106 @@ class EditLinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
             logger.error(f"Failed to update repository for project {pk}: {e}")
             messages.error(request, "Something went wrong while updating the repository. Please try again.")
             return redirect('project_detail', pk=pk)
+
+
+class DeleteRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Deletes the linked GitHub repo and removes its Repository record."""
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        repo = getattr(project, "repository", None)
+        if not repo:
+            messages.error(request, "No repository linked to this project.")
+            return redirect("project_detail", pk=pk)
+
+        try:
+            plain_token = decrypt_token(request.user.githubaccount.access_token)
+        except (GitHubAccount.DoesNotExist, ValueError):
+            messages.error(request, "Connect GitHub first.")
+            return redirect("project_detail", pk=pk)
+
+        owner, repo_name = parse_github_repo_url(repo.url)
+        if owner is None:
+            messages.error(request, "Invalid repository URL.")
+            return redirect("project_detail", pk=pk)
+
+        try:
+            resp = requests.delete(
+                f"https://api.github.com/repos/{owner}/{repo_name}",
+                headers={"Authorization": f"Bearer {plain_token}"},
+                timeout=5,
+            )
+        except requests.RequestException as exc:
+            logger.warning("GitHub delete repo failed for project %s: %s", pk, exc)
+            messages.error(request, "Could not reach GitHub. Please try again.")
+            return redirect("project_detail", pk=pk)
+
+        if resp.status_code == 204:
+            repo.delete()
+            messages.success(request, f'Repository "{repo_name}" was deleted from GitHub.')
+        elif resp.status_code == 404:
+            repo.delete()
+            messages.warning(
+                request,
+                f'"{repo_name}" was no longer found on GitHub, so it has been unlinked from this project.',
+            )
+        elif resp.status_code == 401:
+            gh = request.user.githubaccount
+            gh.token_is_valid = False
+            gh.last_checked = timezone.now()
+            gh.save(update_fields=["token_is_valid", "last_checked"])
+            messages.error(request, "Your GitHub token has expired or been revoked. Please reconnect GitHub.")
+        elif resp.status_code == 403:
+            messages.error(
+                request,
+                "Your GitHub token can't delete repositories. Enable delete_repo on your token in GitHub and update it here.",
+            )
+        else:
+            try:
+                error_msg = resp.json().get("message", "Unknown error")
+            except ValueError:
+                error_msg = f"HTTP {resp.status_code}"
+            messages.error(request, f"Could not delete repository on GitHub: {error_msg}")
+
+        return redirect("project_detail", pk=pk)
+
+
+class OpenRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Checks owner GitHub token and repo access before redirecting to GitHub."""
+
+    def get(self, request, pk):
+        project = get_object_or_404(Project, pk=pk)
+        if request.user != project.created_by and request.user not in project.members.all():
+            messages.error(request, "You don't have access to this project.")
+            return redirect("home")
+
+        repo = getattr(project, "repository", None)
+        if not repo:
+            messages.error(request, "No repository linked to this project.")
+            return redirect("project_detail", pk=pk)
+
+        owner, repo_name = parse_github_repo_url(repo.url)
+        if owner is None:
+            messages.error(request, "Invalid repository URL.")
+            return redirect("project_detail", pk=pk)
+
+        if request.user == project.created_by:
+            if not sync_github_token_status(request.user, max_age_seconds=0):
+                messages.warning(
+                    request,
+                    "Your GitHub access token is missing, deleted, or expired. Reconnect GitHub to manage this repository.",
+                )
+                return redirect("project_detail", pk=pk)
+
+            plain_token = decrypt_token(request.user.githubaccount.access_token)
+            _, error = get_github_repo(plain_token, owner, repo_name)
+            if error:
+                messages.warning(request, error)
+                return redirect("project_detail", pk=pk)
+
+        return redirect(repo.url)
+
+
 class InviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
     template_name = "user/invites.html"
     def get(self,request):

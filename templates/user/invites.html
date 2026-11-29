@@ -27,9 +27,7 @@
                 <div style="flex:1;">
                     <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
                         <span style="font-size:.95rem;font-weight:600;color:var(--text);">{{ invite.project.title }}</span>
-                        <span style="font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:.2em .55em;border-radius:5px;background:rgba(79,124,255,.12);color:#818cf8;border:1px solid rgba(79,124,255,.2);">
-                            {{ invite.role }}
-                        </span>
+                        <span class="tag">{{ invite.role }}</span>
                     </div>
 
                     <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-bottom:.9rem;">
@@ -53,10 +51,10 @@
             <form method="post" style="display:flex;gap:.5rem;">
                 {% csrf_token %}
                 <input type="hidden" name="invite_id" value="{{ invite.pk }}">
-                <button name="action" value="accept" class="btn btn-success btn-sm">
+                <button name="action" value="accept" class="btn btn-primary btn-sm">
                     <i class="fas fa-check me-1" style="font-size:.75rem;"></i> Accept
                 </button>
-                <button name="action" value="reject" class="btn btn-outline-primary btn-sm" style="border-color:rgba(239,68,68,.3);color:#f87171;" onmouseover="this.style.background='rgba(239,68,68,.1)'" onmouseout="this.style.background=''">
+                <button name="action" value="reject" class="btn btn-outline-primary btn-sm">
                     <i class="fas fa-xmark me-1" style="font-size:.75rem;"></i> Decline
                 </button>
             </form>
@@ -67,7 +65,7 @@
 
 {% else %}
     <div class="card card-inner text-center" style="max-width:420px;padding:3rem 2rem;">
-        <div style="width:48px;height:48px;border-radius:12px;background:rgba(245,158,11,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 1.1rem;">
+        <div style="width:48px;height:48px;border-radius:12px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;margin:0 auto 1.1rem;">
             <i class="fas fa-envelope-open" style="color:var(--text-dim);font-size:1rem;"></i>
         </div>
         <h5 style="font-size:.9rem;font-weight:600;margin-bottom:.35rem;">No invitations</h5>

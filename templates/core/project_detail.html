@@ -40,13 +40,10 @@
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
                     {% for member in project.members.all %}
                         {% if member == project.created_by %}
-
-                            <a class="badge bg-secondary border" style="border-color: cyan !important;"  href=
-                                    "{% url 'profile_view' member.pk %}">{{ member.first_name }} {{ member.last_name }}</a>
-                    {% else %}
-                        <a class="badge bg-secondary" href="{% url 'profile_view' member.pk %}">{{ member.first_name }}
-                            {{ member.last_name }}</a>
-                    {% endif %}
+                            <a class="badge bg-secondary" style="color:var(--text) !important;" href="{% url 'profile_view' member.pk %}">{{ member.first_name }} {{ member.last_name }} (Owner)</a>
+                        {% else %}
+                            <a class="badge bg-secondary" href="{% url 'profile_view' member.pk %}">{{ member.first_name }} {{ member.last_name }}</a>
+                        {% endif %}
                     {% endfor %}
                 </div>
             {% else %}
@@ -60,7 +57,7 @@
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
 
                         {% for tech_stack in project.get_tech_stack %}
-                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(79,124,255,.07);color:#4f7cff;border:1px solid rgba(79,124,255,.18);">
+                        <span class="tag tag-mono">
                             {{ tech_stack }}
                         </span>
                     {% endfor %}
@@ -79,9 +76,15 @@
             <div class="section-label">Repository</div>
 
             {% if project.repository %}
+            {% if token_invalid %}
+            <div class="alert alert-warning d-flex align-items-center justify-content-between gap-2 mb-3" role="alert">
+                <span>GitHub access token is missing, deleted, or expired.</span>
+                <a href="{% if request.user.githubaccount %}{% url 'edit_connect_github' %}{% else %}{% url 'connect_github' %}{% endif %}" class="btn btn-outline-primary btn-sm">Reconnect GitHub</a>
+            </div>
+            {% endif %}
             <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
-                <div style="width:34px;height:34px;border-radius:8px;background:rgba(34,197,94,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <i class="fab fa-github" style="color:var(--success);font-size:.9rem;"></i>
+                <div style="width:34px;height:34px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fab fa-github" style="color:var(--text);font-size:.9rem;"></i>
                 </div>
                 <div>
                     <div style="font-size:.9rem;font-weight:600;color:var(--text);">{{ project.repository.name }}</div>
@@ -89,44 +92,50 @@
                 </div>
             </div>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-                <a href="{{ project.repository.url }}" target="_blank" class="btn btn-dark btn-sm">
+                <a href="{% url 'open_repo' project.pk %}" class="btn btn-dark btn-sm">
                     <i class="fab fa-github me-1"></i> View on GitHub
                 </a>
                 {% if request.user == project.created_by %}
                 <a href="{% url 'edit_repo' project.pk %}" class="btn btn-outline-primary btn-sm">
                     <i class="fas fa-pen me-1" style="font-size:.75rem;"></i> Edit Repo
                 </a>
+                <form method="post" action="{% url 'delete_repo' project.pk %}" onsubmit="return confirm('Permanently delete {{ project.repository.name|escapejs }} from GitHub? This cannot be undone.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fas fa-trash me-1" style="font-size:.75rem;"></i> Delete Repo
+                    </button>
+                </form>
                 {% endif %}
             </div>
 
             {% elif request.user == project.created_by %}
                 {% if not request.user.githubaccount %}
                     <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
-                        <div style="width:34px;height:34px;border-radius:8px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                            <i class="fab fa-github" style="color:var(--danger);font-size:.9rem;"></i>
+                        <div style="width:34px;height:34px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fab fa-github" style="color:var(--text-dim);font-size:.9rem;"></i>
                         </div>
                         <div>
-                            <div style="font-size:.85rem;font-weight:600;color:var(--danger);">GitHub not connected</div>
+                            <div style="font-size:.85rem;font-weight:600;color:var(--text);">GitHub not connected</div>
                             <div style="font-size:.78rem;color:var(--text-muted);">Connect your account to link a repository</div>
                         </div>
                     </div>
-                    <a href="{% url 'connect_github' %}" class="btn btn-warning btn-sm">
+                    <a href="{% url 'connect_github' %}" class="btn btn-dark btn-sm">
                         <i class="fab fa-github me-1"></i> Connect GitHub
                     </a>
                 {% else %}
                     <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
-                        <div style="width:34px;height:34px;border-radius:8px;background:rgba(245,158,11,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                            <i class="fab fa-github" style="color:var(--warning);font-size:.9rem;"></i>
+                        <div style="width:34px;height:34px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fab fa-github" style="color:var(--text-dim);font-size:.9rem;"></i>
                         </div>
                         <div>
-                            <div style="font-size:.85rem;font-weight:600;color:var(--warning);">No repository linked</div>
+                            <div style="font-size:.85rem;font-weight:600;color:var(--text);">No repository linked</div>
                             <div style="font-size:.78rem;color:var(--text-muted);">Create a new repo or link an existing one</div>
                         </div>
                     </div>
                     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
                         <form method="post" action="{% url 'create_repo' project.pk %}" class="d-inline">
                             {% csrf_token %}
-                            <button class="btn btn-success btn-sm">
+                            <button class="btn btn-primary btn-sm">
                                 <i class="fas fa-plus me-1"></i> Create Repo
                             </button>
                         </form>
@@ -149,14 +158,14 @@
         <div class="section-label">Recommended Members</div>
         <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
             {% for user in recommended_users %}
-                <div style="display:flex;align-items:center;gap:.5rem;padding:.4rem .75rem;border-radius:8px;background:rgba(79,124,255,.07);border:1px solid rgba(79,124,255,.18);">
+                <div style="display:flex;align-items:center;gap:.5rem;padding:.4rem .75rem;border-radius:8px;background:var(--bg-hover);border:1px solid var(--border);">
                     <a href="{% url 'profile_view' user.pk %}" style="font-size:.85rem;font-weight:500;color:var(--text);text-decoration:none;">
                         {{ user.first_name|default:user.email }}
                     </a>
                     {% if request.user == project.created_by %}
                         <form method="post" action="{% url 'quick_invite' project.pk user.pk %}">
                             {% csrf_token %}
-                            <button type="submit" style="font-size:.75rem; color:#4f7cff; background:none; border:none;
+                            <button type="submit" style="font-size:.75rem; color:var(--accent); background:none; border:none;
                             cursor:pointer; padding:0;">
                                 Invite
                             </button>

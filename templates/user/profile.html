@@ -16,7 +16,7 @@
     <div style="display:flex;align-items:center;gap:1.1rem;">
 
         <!-- Avatar initials -->
-        <div style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#4f7cff 0%,#818cf8 100%);display:flex;align-items:center;justify-content:center;font-size:1.45rem;font-weight:700;color:#fff;flex-shrink:0;letter-spacing:-.5px;">
+        <div style="width:64px;height:64px;border-radius:14px;background:var(--bg-hover);border:1px solid var(--border-hi);display:flex;align-items:center;justify-content:center;font-size:1.45rem;font-weight:700;color:var(--text);flex-shrink:0;letter-spacing:-.5px;">
             {{ profile.user.first_name|slice:":1"|upper }}{{ profile.user.last_name|slice:":1"|upper }}
         </div>
 
@@ -66,9 +66,7 @@
             {% if profile.skills %}
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
                     {% for skill in profile.get_skills %}
-                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(79,124,255,.07);color:#4f7cff;border:1px solid rgba(79,124,255,.18);">
-                            {{ skill }}
-                        </span>
+                        <span class="tag">{{ skill }}</span>
                     {% endfor %}
                 </div>
             {% else %}
@@ -84,9 +82,7 @@
             {% if profile.interests %}
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
                     {% for item in profile.get_interests %}
-                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(34,197,94,.07);color:#16a34a;border:1px solid rgba(34,197,94,.18);">
-                            {{ item }}
-                        </span>
+                        <span class="tag">{{ item }}</span>
                     {% endfor %}
                 </div>
             {% else %}
@@ -102,9 +98,7 @@
             {% if profile.preferred_tech_stack %}
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
                     {% for item in profile.get_tech_stack %}
-                        <span style="font-size:.78rem;font-weight:500;padding:.3em .75em;border-radius:6px;background:rgba(245,158,11,.07);color:#d97706;border:1px solid rgba(245,158,11,.2);font-family:var(--mono);">
-                            {{ item }}
-                        </span>
+                        <span class="tag tag-mono">{{ item }}</span>
                     {% endfor %}
                 </div>
             {% else %}
@@ -125,7 +119,7 @@
                     </div>
                     <div>
                         <div style="font-size:.88rem;font-weight:600;color:var(--text);">{{ github_account.github_username }}</div>
-                        <div style="font-size:.75rem;color:var(--success);display:flex;align-items:center;gap:.3rem;">
+                        <div style="font-size:.75rem;color:var(--text-muted);display:flex;align-items:center;gap:.3rem;">
                             <span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;"></span> Connected
                         </div>
                     </div>
@@ -162,9 +156,8 @@
             {% if projects %}
                 <div style="display:flex;flex-direction:column;gap:.45rem;">
                     {% for project in projects|slice:":4" %}
-                        <a href="{% url 'project_detail' project.pk %}" style="display:flex;align-items:center;gap:.55rem;text-decoration:none;padding:.45rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);transition:border-color .15s;"
-                           onmouseover="this.style.borderColor='rgba(79,124,255,.35)'" onmouseout="this.style.borderColor=''">
-                            <i class="fas fa-folder" style="font-size:.73rem;color:#4f7cff;flex-shrink:0;"></i>
+                        <a href="{% url 'project_detail' project.pk %}" style="display:flex;align-items:center;gap:.55rem;text-decoration:none;padding:.45rem .6rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);">
+                            <i class="fas fa-folder" style="font-size:.73rem;color:var(--text-dim);flex-shrink:0;"></i>
                             <span style="font-size:.83rem;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ project.title }}</span>
                         </a>
                     {% endfor %}

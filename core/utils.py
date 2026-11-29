@@ -2,10 +2,54 @@ import logging
 from urllib.parse import urlparse
 
 import requests
+from django.utils import timezone
+
+from core.encryption import decrypt_token
+from core.models import GitHubAccount
 
 logger = logging.getLogger(__name__)
 
 ALLOWED_GITHUB_HOSTS = {"github.com", "www.github.com"}
+
+
+def sync_github_token_status(user, max_age_seconds: int = 300) -> bool:
+    """Verify the user's GitHub token against GitHub and persist token_is_valid."""
+    try:
+        gh = user.githubaccount
+    except GitHubAccount.DoesNotExist:
+        return False
+
+    if (
+        max_age_seconds
+        and gh.last_checked
+        and (timezone.now() - gh.last_checked).total_seconds() < max_age_seconds
+    ):
+        return gh.token_is_valid
+
+    try:
+        plain_token = decrypt_token(gh.access_token)
+    except ValueError:
+        gh.token_is_valid = False
+        gh.last_checked = timezone.now()
+        gh.save(update_fields=["token_is_valid", "last_checked"])
+        return False
+
+    try:
+        resp = requests.get(
+            "https://api.github.com/user",
+            headers={"Authorization": f"Bearer {plain_token}"},
+            timeout=5,
+        )
+    except requests.RequestException as exc:
+        logger.warning("GitHub token check failed for user_id=%s: %s", user.pk, exc)
+        return gh.token_is_valid
+
+    valid = resp.status_code == 200
+    gh.token_is_valid = valid
+    gh.last_checked = timezone.now()
+    gh.save(update_fields=["token_is_valid", "last_checked"])
+    return valid
+
 
 def get_github_repo(access_token: str, owner: str, repo_name: str) -> tuple:
     try:
@@ -20,6 +64,9 @@ def get_github_repo(access_token: str, owner: str, repo_name: str) -> tuple:
 
     if resp.status_code == 200:
         return resp.json(), None
+
+    if resp.status_code == 401:
+        return None, "Your GitHub token is invalid or expired. Please reconnect GitHub."
 
     if resp.status_code == 404:
         return None, "Repository not found or you don't have access to it."

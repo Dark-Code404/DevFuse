@@ -2,7 +2,7 @@
     <div class="container">
 
         <a class="navbar-brand" href="{% url 'home' %}">
-            Dev<span>Fuse</span>
+            DevFuse
         </a>
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
@@ -50,8 +50,8 @@
                             <div style="max-height:300px;overflow-y:auto;">
                                 {% if pending_invite_count > 0 %}
                                     <a href="{% url 'invites' %}" id="notifInviteLink" style="display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;">
-                                        <div style="width:34px;height:34px;border-radius:8px;background:rgba(79,124,255,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                            <i class="fas fa-envelope" style="font-size:.8rem;color:#4f7cff;" aria-hidden="true"></i>
+                                        <div style="width:34px;height:34px;border-radius:8px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                            <i class="fas fa-envelope" style="font-size:.8rem;color:var(--text-muted);" aria-hidden="true"></i>
                                         </div>
                                         <div>
                                             <div style="font-size:.83rem;font-weight:500;color:var(--text);">You have {{ pending_invite_count }} pending invite{{ pending_invite_count|pluralize }}</div>
