@@ -211,6 +211,16 @@ class LinkOwnRepoOnlyTests(TestCase):
         self.project.repository.refresh_from_db()
         self.assertEqual(self.project.repository.name, "my-repo")
 
+    @patch("core.views.requests.delete")
+    def test_unlink_repo_removes_local_link_without_calling_github(self, mock_delete):
+        repo = Repository.objects.create(
+            project=self.project, name="alpha", url="https://github.com/octo/alpha", repo_id="1"
+        )
+        resp = self.client.post(reverse("unlink_repo", args=[self.project.pk]))
+        self.assertRedirects(resp, reverse("project_detail", args=[self.project.pk]))
+        mock_delete.assert_not_called()
+        self.assertFalse(Repository.objects.filter(pk=repo.pk).exists())
+
     @patch(
         "core.utils.requests.get",
         return_value=Mock(

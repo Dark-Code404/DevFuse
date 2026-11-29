@@ -99,6 +99,12 @@
                 <a href="{% url 'edit_repo' project.pk %}" class="btn btn-outline-primary btn-sm">
                     <i class="fas fa-pen me-1" style="font-size:.75rem;"></i> Edit Repo
                 </a>
+                <form method="post" action="{% url 'unlink_repo' project.pk %}" onsubmit="return confirm('Unlink {{ project.repository.name|escapejs }} from this project? The repository will remain on GitHub.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-unlink me-1" style="font-size:.75rem;"></i> Unlink Repo
+                    </button>
+                </form>
                 <form method="post" action="{% url 'delete_repo' project.pk %}" onsubmit="return confirm('Permanently delete {{ project.repository.name|escapejs }} from GitHub? This cannot be undone.');">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-danger btn-sm">

@@ -541,6 +541,22 @@ class DeleteRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
         return redirect("project_detail", pk=pk)
 
 
+class UnlinkRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Unlinks the repository from the project without deleting it on GitHub."""
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        repo = getattr(project, "repository", None)
+        if not repo:
+            messages.error(request, "No repository linked to this project.")
+            return redirect("project_detail", pk=pk)
+
+        repo_name = repo.name
+        repo.delete()
+        messages.success(request, f'Repository "{repo_name}" unlinked from this project.')
+        return redirect("project_detail", pk=pk)
+
+
 class OpenRepoView(LoginRequiredMixin, ProfileCompleteMixin, View):
     """Checks owner GitHub token and repo access before redirecting to GitHub."""
 
