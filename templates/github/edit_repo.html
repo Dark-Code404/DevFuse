@@ -13,7 +13,7 @@
 </div>
 
 <div class="row">
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <div class="card card-inner">
 
             <!-- Current repo info -->
@@ -28,8 +28,10 @@
             <form method="post" novalidate>
                 {% csrf_token %}
 
+                {% include "github/_repo_picker.html" %}
+
                 <div class="mb-4">
-                    <label class="form-label">New Repository URL <span class="text-danger">*</span></label>
+                    <label class="form-label" for="id_repo_url">New Repository URL <span class="text-danger">*</span></label>
                     {{ form.repo_url }}
                     {% if form.repo_url.errors %}
                         <div class="text-danger small mt-1">{{ form.repo_url.errors }}</div>

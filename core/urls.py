@@ -16,7 +16,8 @@ from core.views import (
     QuickInviteView,
     EditProjectView,
     DeleteProjectView,
-    EditLinkRepoView, EditConnectGitHubView, DeleteRepoView, OpenRepoView
+    EditLinkRepoView, EditConnectGitHubView, DeleteRepoView, OpenRepoView,
+    GitHubOAuthStartView, GitHubOAuthCallbackView,
 )
 
 urlpatterns = [
@@ -38,7 +39,9 @@ urlpatterns +=[
     path('projects/<int:pk>/delete/', DeleteProjectView.as_view(), name='delete_project'),
     path("projects/<int:pk>/link-repo/", LinkRepoView.as_view(), name="link_repo"),
     path("github/connect/", ConnectGitHubView.as_view(), name="connect_github"),
-    path('github/edit/', EditConnectGitHubView.as_view(), name='edit_connect_github'),
+    path("github/edit/", EditConnectGitHubView.as_view(), name="edit_connect_github"),
+    path("github/oauth/start/", GitHubOAuthStartView.as_view(), name="github_oauth_start"),
+    path("github/callback/", GitHubOAuthCallbackView.as_view(), name="github_callback"),
 
 ]
 

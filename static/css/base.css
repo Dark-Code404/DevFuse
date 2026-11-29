@@ -289,6 +289,31 @@ textarea { resize: vertical; min-height: 120px; }
     font-family: var(--mono);
 }
 
+.repo-picker {
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.repo-option {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    padding: .65rem .85rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    cursor: pointer;
+}
+
+.repo-option:last-child { border-bottom: none; }
+.repo-option:hover { background: var(--bg-hover); }
+
 /* ── Divider ── */
 hr {
     border: none;

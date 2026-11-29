@@ -1,0 +1,16 @@
+{% if repos %}
+<div class="mb-4">
+    <label class="form-label">Your Repositories</label>
+    <div class="repo-picker">
+        {% for repo in repos %}
+        <button type="button" class="repo-option"
+                onclick="document.getElementById('id_repo_url').value='{{ repo.html_url|escapejs }}';this.form.submit();">
+            <span style="font-size:.88rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <i class="fab fa-github me-2" style="color:var(--text-dim);"></i>{{ repo.name }}
+            </span>
+            <span class="tag">{% if repo.private %}Private{% else %}Public{% endif %}</span>
+        </button>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

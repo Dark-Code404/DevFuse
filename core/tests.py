@@ -104,3 +104,132 @@ class GitHubTokenWarningTests(TestCase):
 
         self.client.get(reverse("open_repo", args=[self.project.pk]))
         self.assertEqual(mock_get.call_count, 3)  # live token check + repo check
+
+
+@override_settings(
+    GITHUB_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode(),
+    GITHUB_CLIENT_ID="cid_123",
+    GITHUB_CLIENT_SECRET="csec_456",
+)
+class GitHubOAuthTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="oauth@example.com", password="pw")
+        Profile.objects.create(
+            user=self.user, bio="b", skills="py", interests="oss", preferred_tech_stack="dj"
+        )
+        self.client.force_login(self.user)
+
+    def test_oauth_start_sets_state_and_redirects_to_github(self):
+        resp = self.client.get(reverse("github_oauth_start"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp.url.startswith("https://github.com/login/oauth/authorize?"))
+        self.assertIn("client_id=cid_123", resp.url)
+        self.assertIn("scope=repo+delete_repo", resp.url)
+        self.assertTrue(self.client.session.get("github_oauth_state"))
+
+    def test_callback_rejects_bad_state(self):
+        session = self.client.session
+        session["github_oauth_state"] = "expected"
+        session.save()
+
+        resp = self.client.get(reverse("github_callback"), {"code": "abc", "state": "wrong"})
+        self.assertRedirects(resp, reverse("connect_github"))
+        self.assertFalse(GitHubAccount.objects.filter(user=self.user).exists())
+
+    @patch("core.views.requests.get", return_value=Mock(status_code=200, json=lambda: {"login": "octocat"}))
+    @patch("core.views.requests.post", return_value=Mock(status_code=200, json=lambda: {"access_token": "gho_secret"}))
+    def test_callback_exchanges_code_and_saves_encrypted_account(self, mock_post, mock_get):
+        session = self.client.session
+        session["github_oauth_state"] = "good_state"
+        session.save()
+
+        resp = self.client.get(reverse("github_callback"), {"code": "abc", "state": "good_state"})
+        self.assertRedirects(resp, reverse("home"), fetch_redirect_response=False)
+        account = GitHubAccount.objects.get(user=self.user)
+        self.assertEqual(account.github_username, "octocat")
+        self.assertNotEqual(account.access_token, "gho_secret")
+        self.assertTrue(account.token_is_valid)
+
+
+@override_settings(GITHUB_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode())
+class LinkOwnRepoOnlyTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(email="linker@example.com", password="pw")
+        Profile.objects.create(
+            user=self.owner, bio="b", skills="py", interests="oss", preferred_tech_stack="dj"
+        )
+        GitHubAccount.objects.create(
+            user=self.owner, github_username="octo", access_token=encrypt_token("gho_test")
+        )
+        self.project = Project.objects.create(
+            title="Demo", description="desc", created_by=self.owner
+        )
+        self.client.force_login(self.owner)
+
+    @patch("core.utils.requests.get", return_value=Mock(status_code=200, json=lambda: []))
+    def test_rejects_other_users_repo_without_calling_github(self, mock_get):
+        resp = self.client.post(
+            reverse("link_repo", args=[self.project.pk]),
+            {"repo_url": "https://github.com/other/repo"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "You can only link repositories owned by octo.")
+        self.assertEqual(mock_get.call_args.args[0], "https://api.github.com/user/repos")
+        self.assertFalse(Repository.objects.filter(project=self.project).exists())
+
+    @patch(
+        "core.utils.requests.get",
+        return_value=Mock(status_code=200, json=lambda: {"id": 9, "owner": {"login": "other"}}),
+    )
+    def test_rejects_redirected_repo_owned_by_someone_else(self, mock_get):
+        resp = self.client.post(
+            reverse("link_repo", args=[self.project.pk]),
+            {"repo_url": "https://github.com/octo/transferred-repo"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "You can only link repositories owned by octo.")
+        self.assertFalse(Repository.objects.filter(project=self.project).exists())
+
+    @patch(
+        "core.utils.requests.get",
+        return_value=Mock(status_code=200, json=lambda: {"id": 42, "owner": {"login": "octo"}}),
+    )
+    def test_links_and_edits_own_repo(self, mock_get):
+        resp = self.client.post(
+            reverse("link_repo", args=[self.project.pk]),
+            {"repo_url": "https://github.com/octo/my-repo"},
+        )
+        self.assertRedirects(resp, reverse("project_detail", args=[self.project.pk]))
+        self.assertEqual(self.project.repository.name, "my-repo")
+
+        resp = self.client.post(
+            reverse("edit_repo", args=[self.project.pk]),
+            {"repo_url": "https://github.com/other/repo"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "You can only link repositories owned by octo.")
+        self.project.repository.refresh_from_db()
+        self.assertEqual(self.project.repository.name, "my-repo")
+
+    @patch(
+        "core.utils.requests.get",
+        return_value=Mock(
+            status_code=200,
+            json=lambda: [{"name": "alpha", "html_url": "https://github.com/octo/alpha", "private": True}],
+        ),
+    )
+    def test_link_repo_get_shows_owned_repos_and_url_input(self, mock_get):
+        resp = self.client.get(reverse("link_repo", args=[self.project.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "alpha")
+        self.assertContains(resp, "Private")
+        self.assertContains(resp, 'name="repo_url"')
+        self.assertEqual(mock_get.call_args.kwargs["params"]["affiliation"], "owner")
+
+        Repository.objects.create(
+            project=self.project, name="alpha", url="https://github.com/octo/alpha", repo_id="1"
+        )
+        edit_resp = self.client.get(reverse("edit_repo", args=[self.project.pk]))
+        self.assertEqual(edit_resp.status_code, 200)
+        self.assertContains(edit_resp, "alpha")
+        self.assertContains(edit_resp, 'id="id_repo_url"')
