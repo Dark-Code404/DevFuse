@@ -603,7 +603,7 @@ class InviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
     def post(self, request):
         invite_id = request.POST.get('invite_id')
         action = request.POST.get('action')
-        invite = get_object_or_404(ProjectInvite, pk=invite_id, receiver=request.user)
+        invite = get_object_or_404(ProjectInvite, pk=invite_id, receiver=request.user, status='pending')
 
         if action == "accept":
             invite.status = "accepted"
@@ -650,6 +650,10 @@ class SendInviteView(LoginRequiredMixin, ProfileCompleteMixin, View):
                 context = {"form": form, "project": project}
                 return render(request, self.template_name, context)
 
+            if project.members.filter(pk=receiver.pk).exists():
+                messages.warning(request, "This user is already a member of this project.")
+                return redirect("project_detail", pk=pk)
+
             already_exist = ProjectInvite.objects.filter(project=project, receiver=receiver, status="pending").exists()
             if already_exist:
                 messages.warning(request, "An invite is already pending for this user.")
@@ -674,9 +678,13 @@ class QuickInviteView(LoginRequiredMixin, View):
             messages.error(request, "Only project owner can invite.")
             return redirect('project_detail', pk=project_pk)
 
-        already_invited = ProjectInvite.objects.filter(project=project, receiver=receiver).exists()
+        if project.members.filter(pk=receiver.pk).exists():
+            messages.warning(request, f"{receiver.first_name or receiver.email} is already a member.")
+            return redirect('project_detail', pk=project_pk)
+
+        already_invited = ProjectInvite.objects.filter(project=project, receiver=receiver, status="pending").exists()
         if already_invited:
-            messages.warning(request, f"{receiver.first_name} already invited.")
+            messages.warning(request, f"{receiver.first_name or receiver.email} already has a pending invite.")
             return redirect('project_detail', pk=project_pk)
 
         url = reverse('send_invite', kwargs={'pk': project_pk})

@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from auths.models import User
 from core.encryption import encrypt_token
-from core.models import GitHubAccount, Profile, Project, Repository
+from core.models import GitHubAccount, Profile, Project, ProjectInvite, Repository
 
 
 @override_settings(GITHUB_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode())
@@ -243,3 +243,40 @@ class LinkOwnRepoOnlyTests(TestCase):
         self.assertEqual(edit_resp.status_code, 200)
         self.assertContains(edit_resp, "alpha")
         self.assertContains(edit_resp, 'id="id_repo_url"')
+
+
+@override_settings(GITHUB_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode())
+class InviteMemberFlowTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(email="lead@example.com", password="pw", first_name="Lead")
+        self.teammate = User.objects.create_user(email="dev@example.com", password="pw", first_name="Dev")
+        for u in (self.owner, self.teammate):
+            Profile.objects.create(user=u, bio="b", skills="py", interests="oss", preferred_tech_stack="dj")
+        self.project = Project.objects.create(title="Demo", description="desc", created_by=self.owner)
+        self.project.members.add(self.owner)
+
+    def test_send_accept_and_prevent_reinvite_existing_member(self):
+        self.client.force_login(self.owner)
+        detail = self.client.get(reverse("project_detail", args=[self.project.pk]))
+        self.assertContains(detail, reverse("send_invite", args=[self.project.pk]))
+
+        resp = self.client.post(
+            reverse("send_invite", args=[self.project.pk]),
+            {"email": "dev@example.com", "role": "Backend", "message": "Join us"},
+        )
+        self.assertRedirects(resp, reverse("project_detail", args=[self.project.pk]))
+        invite = ProjectInvite.objects.get(project=self.project, receiver=self.teammate)
+
+        self.client.force_login(self.teammate)
+        invites_page = self.client.get(reverse("invites"))
+        self.assertContains(invites_page, "1 new")
+
+        self.client.post(reverse("invites"), {"invite_id": invite.pk, "action": "accept"})
+        self.assertTrue(self.project.members.filter(pk=self.teammate.pk).exists())
+
+        self.client.force_login(self.owner)
+        self.client.post(
+            reverse("send_invite", args=[self.project.pk]),
+            {"email": "dev@example.com", "role": "Backend", "message": "Again"},
+        )
+        self.assertEqual(ProjectInvite.objects.filter(project=self.project, receiver=self.teammate).count(), 1)

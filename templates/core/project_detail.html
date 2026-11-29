@@ -35,8 +35,15 @@
     <!-- Members -->
     <div class="col-lg-4">
         <div class="card card-inner">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="section-label mb-0">Members</div>
+                {% if request.user == project.created_by %}
+                    <a href="{% url 'send_invite' project.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-user-plus me-1" style="font-size:.72rem;"></i> Invite Member
+                    </a>
+                {% endif %}
+            </div>
             {% if project.members.all %}
-            <div class="section-label">Members</div>
                 <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
                     {% for member in project.members.all %}
                         {% if member == project.created_by %}
