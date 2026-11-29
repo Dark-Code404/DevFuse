@@ -17,7 +17,7 @@ from core.views import (
     EditProjectView,
     DeleteProjectView,
     EditLinkRepoView, EditConnectGitHubView, DeleteRepoView, UnlinkRepoView, OpenRepoView,
-    GitHubOAuthStartView, GitHubOAuthCallbackView,
+    GitHubOAuthStartView, GitHubOAuthCallbackView, RemoveMemberView, LeaveProjectView,
 )
 
 urlpatterns = [
@@ -54,5 +54,7 @@ urlpatterns +=[
     path("projects/<int:pk>/invite/", SendInviteView.as_view(), name="send_invite"),
 
     path("projects/<int:project_pk>/quick-invite/<int:user_pk>/", QuickInviteView.as_view(), name="quick_invite"),
+    path("projects/<int:pk>/members/<int:user_pk>/remove/", RemoveMemberView.as_view(), name="remove_member"),
+    path("projects/<int:pk>/leave/", LeaveProjectView.as_view(), name="leave_project"),
 
 ]

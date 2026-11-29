@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from auths.models import User
 from core.encryption import encrypt_token
-from core.models import GitHubAccount, Profile, Project, ProjectInvite, Repository
+from core.models import GitHubAccount, Profile, Project, ProjectInvite, ProjectLeave, Repository
 
 
 @override_settings(GITHUB_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode())
@@ -293,3 +293,55 @@ class InviteMemberFlowTests(TestCase):
             {"email": "dev@example.com", "role": "Backend", "message": "Again"},
         )
         self.assertEqual(ProjectInvite.objects.filter(project=self.project, receiver=self.teammate).count(), 1)
+
+    def test_owner_can_remove_member_but_not_self_and_non_owner_blocked(self):
+        self.project.members.add(self.teammate)
+
+        self.client.force_login(self.teammate)
+        resp = self.client.post(reverse("remove_member", args=[self.project.pk, self.owner.pk]))
+        self.assertEqual(resp.status_code, 404)
+
+        self.client.force_login(self.owner)
+        self.client.post(reverse("remove_member", args=[self.project.pk, self.owner.pk]), {"reason": "x"})
+        self.assertTrue(self.project.members.filter(pk=self.owner.pk).exists())
+
+        self.client.post(reverse("remove_member", args=[self.project.pk, self.teammate.pk]), {"reason": "   "})
+        self.assertTrue(self.project.members.filter(pk=self.teammate.pk).exists())
+
+        self.client.post(
+            reverse("remove_member", args=[self.project.pk, self.teammate.pk]),
+            {"reason": "Inactive on project"},
+        )
+        self.assertFalse(self.project.members.filter(pk=self.teammate.pk).exists())
+        self.assertTrue(
+            ProjectLeave.objects.filter(project=self.project, user=self.teammate, by_owner=True).exists()
+        )
+
+        self.client.force_login(self.teammate)
+        home_once = self.client.get(reverse("home"))
+        self.assertContains(home_once, "Inactive on project")
+        home_twice = self.client.get(reverse("home"))
+        self.assertNotContains(home_twice, "Inactive on project")
+
+    def test_member_must_give_reason_to_leave_and_owner_sees_it(self):
+        self.project.members.add(self.teammate)
+
+        self.client.force_login(self.owner)
+        self.client.post(reverse("leave_project", args=[self.project.pk]), {"reason": "bye"})
+        self.assertTrue(self.project.members.filter(pk=self.owner.pk).exists())
+
+        self.client.force_login(self.teammate)
+        self.client.post(reverse("leave_project", args=[self.project.pk]), {"reason": "   "})
+        self.assertTrue(self.project.members.filter(pk=self.teammate.pk).exists())
+
+        resp = self.client.post(
+            reverse("leave_project", args=[self.project.pk]),
+            {"reason": "Switching teams"},
+        )
+        self.assertRedirects(resp, reverse("list_project"))
+        self.assertFalse(self.project.members.filter(pk=self.teammate.pk).exists())
+        self.assertTrue(ProjectLeave.objects.filter(project=self.project, user=self.teammate).exists())
+
+        self.client.force_login(self.owner)
+        detail = self.client.get(reverse("project_detail", args=[self.project.pk]))
+        self.assertContains(detail, "Switching teams")

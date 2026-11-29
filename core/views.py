@@ -22,7 +22,7 @@ from auths.models import User
 from core.encryption import encrypt_token, decrypt_token
 from core.forms import CreateProjectForm, LinkRepoForm, InviteForm
 from core.mixins import NotificationMixin
-from core.models import Project, GitHubAccount, ProjectInvite, Repository, Profile
+from core.models import Project, GitHubAccount, ProjectInvite, ProjectLeave, Repository, Profile
 from core.utils import get_github_repo, get_owned_github_repos, parse_github_repo_url, sync_github_token_status
 
 logger = logging.getLogger(__name__)
@@ -45,10 +45,18 @@ class HomeView(LoginRequiredMixin, ProfileCompleteMixin, NotificationMixin, View
         if owned_with_repo.exists() and not sync_github_token_status(request.user):
             expired_projects = list(owned_with_repo.values_list("title", flat=True))
 
+        removal_qs = ProjectLeave.objects.filter(
+            user=request.user, by_owner=True, seen=False
+        ).select_related("project")
+        removal_notices = list(removal_qs)
+        if removal_notices:
+            removal_qs.update(seen=True)
+
         context = {
             "projects": projects,
             "pending_invites": pending_invites,
             "expired_projects": expired_projects,
+            "removal_notices": removal_notices,
         }
         context.update(self.get_notifications())
         return render(request, self.template_name, context)
@@ -194,10 +202,17 @@ class ProjectDetailView(LoginRequiredMixin, ProfileCompleteMixin, View):
         if hasattr(project, "repository") and request.user == project.created_by:
             token_invalid = not sync_github_token_status(request.user)
 
+        leaves = (
+            project.leaves.select_related("user").order_by("-created_at")
+            if request.user == project.created_by
+            else []
+        )
+
         context = {
             "project": project,
             "recommended_users": selected_users,
             "token_invalid": token_invalid,
+            "leaves": leaves,
         }
         return render(request, self.template_name, context)
 
@@ -700,4 +715,51 @@ class QuickInviteView(LoginRequiredMixin, View):
 
         url = reverse('send_invite', kwargs={'pk': project_pk})
         return redirect(f"{url}?email={receiver.email}")
+
+
+class RemoveMemberView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Removes a member from a project (project owner only)."""
+
+    def post(self, request, pk, user_pk):
+        project = get_object_or_404(Project, pk=pk, created_by=request.user)
+        member = get_object_or_404(User, pk=user_pk)
+
+        if member == project.created_by:
+            messages.error(request, "Project owner cannot be removed.")
+        elif not project.members.filter(pk=member.pk).exists():
+            messages.info(request, "User is not a member of this project.")
+        else:
+            reason = request.POST.get("reason", "").strip()
+            if not reason:
+                messages.error(request, "Please provide a reason for removing this member.")
+                return redirect("project_detail", pk=pk)
+            ProjectLeave.objects.create(project=project, user=member, reason=reason, by_owner=True)
+            project.members.remove(member)
+            messages.success(request, f"{member.first_name or member.email} removed from project.")
+
+        return redirect("project_detail", pk=pk)
+
+
+class LeaveProjectView(LoginRequiredMixin, ProfileCompleteMixin, View):
+    """Allows a non-owner member to leave a project with a mandatory reason."""
+
+    def post(self, request, pk):
+        project = get_object_or_404(Project, pk=pk)
+        if request.user == project.created_by:
+            messages.error(request, "Project owner cannot leave the project.")
+            return redirect("project_detail", pk=pk)
+
+        if not project.members.filter(pk=request.user.pk).exists():
+            messages.error(request, "You are not a member of this project.")
+            return redirect("home")
+
+        reason = request.POST.get("reason", "").strip()
+        if not reason:
+            messages.error(request, "Please provide a reason for leaving.")
+            return redirect("project_detail", pk=pk)
+
+        ProjectLeave.objects.create(project=project, user=request.user, reason=reason)
+        project.members.remove(request.user)
+        messages.success(request, f'You left "{project.title}".')
+        return redirect("list_project")
 
