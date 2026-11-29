@@ -9,6 +9,15 @@
     <p class="page-sub">Welcome back, {{ request.user.first_name|default:request.user.username }}.</p>
 </div>
 
+{% if removal_notices %}
+{% for notice in removal_notices %}
+<div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+    <strong>Removed from {{ notice.project.title }}:</strong> {{ notice.reason }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endfor %}
+{% endif %}
+
 {% if expired_projects %}
 <div class="alert alert-warning d-flex align-items-start gap-2 mb-4" role="alert">
     <i class="fas fa-triangle-exclamation mt-1"></i>

@@ -52,7 +52,7 @@ class InviteForm(forms.Form):
     message = forms.CharField(
         widget=forms.Textarea(attrs={
             "class": "form-control",
-            "placeholder": "Tell them about the project...",
+            "placeholder": "Describe their role or why you're inviting them...",
             "rows": 3,
         })
     )

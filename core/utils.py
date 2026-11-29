@@ -51,7 +51,12 @@ def sync_github_token_status(user, max_age_seconds: int = 300) -> bool:
     return valid
 
 
-def get_github_repo(access_token: str, owner: str, repo_name: str) -> tuple:
+def get_github_repo(
+    access_token: str, owner: str, repo_name: str, expected_owner: str = None
+) -> tuple:
+    if expected_owner and owner.lower() != expected_owner.lower():
+        return None, f"You can only link repositories owned by {expected_owner}."
+
     try:
         resp = requests.get(
             f"https://api.github.com/repos/{owner}/{repo_name}",
@@ -63,7 +68,11 @@ def get_github_repo(access_token: str, owner: str, repo_name: str) -> tuple:
         return None, "Could not reach GitHub. Please try again."
 
     if resp.status_code == 200:
-        return resp.json(), None
+        data = resp.json()
+        actual_owner = (data.get("owner") or {}).get("login", "")
+        if expected_owner and actual_owner.lower() != expected_owner.lower():
+            return None, f"You can only link repositories owned by {expected_owner}."
+        return data, None
 
     if resp.status_code == 401:
         return None, "Your GitHub token is invalid or expired. Please reconnect GitHub."
@@ -76,6 +85,23 @@ def get_github_repo(access_token: str, owner: str, repo_name: str) -> tuple:
         resp.status_code, owner, repo_name,
     )
     return None, "GitHub returned an unexpected error. Please try again."
+
+
+def get_owned_github_repos(user) -> list:
+    """Return owned repositories for the user's connected GitHub account."""
+    # ponytail: single page of 100 owner repos sorted by recent activity; paginate if needed
+    try:
+        plain_token = decrypt_token(user.githubaccount.access_token)
+        resp = requests.get(
+            "https://api.github.com/user/repos",
+            params={"affiliation": "owner", "sort": "updated", "per_page": 100},
+            headers={"Authorization": f"Bearer {plain_token}"},
+            timeout=5,
+        )
+    except (GitHubAccount.DoesNotExist, ValueError, requests.RequestException) as exc:
+        logger.warning("GitHub list repos failed for user_id=%s: %s", user.pk, exc)
+        return []
+    return resp.json() if resp.status_code == 200 else []
 
 
 def parse_github_repo_url(repo_url: str) -> tuple:

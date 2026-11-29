@@ -88,6 +88,18 @@ class ProjectInvite(models.Model):
         return f"{self.project.title} -> {self.receiver.username}"
 
 
+class ProjectLeave(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="leaves")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    reason = models.TextField()
+    by_owner = models.BooleanField(default=False)
+    seen = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} left {self.project.title}"
+
+
 # Task (Kanban)
 class Task(models.Model):
     STATUS_CHOICES = (
