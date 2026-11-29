@@ -1,190 +1,81 @@
-/* ── theme.css ── */
 [data-theme="dark"] {
-    --bg:        #0f1117;
-    --bg-card:   #1a1d27;
-    --bg-hover:  #21263a;
-    --border:    #2a2f42;
-    --border-hi: #333852;
-    --accent:    #6b93ff;
-    --accent-dim:#4f7cff;
-    --accent-glow: rgba(107,147,255,.18);
+    color-scheme: dark;
+    --bg:        #111317;
+    --bg-card:   #181b21;
+    --bg-hover:  #22262f;
+    --bg-nav:    rgba(17,19,23,.92);
+    --bg-input:  #111317;
+    --border:    #2a2f3a;
+    --border-hi: #3a4150;
+    --accent:    #60a5fa;
+    --accent-dim:#3b82f6;
+    --accent-glow: rgba(96,165,250,.18);
     --success:   #22c55e;
-    --warning:   #f59e0b;
+    --warning:   #eab308;
     --danger:    #f87171;
-    --text:      #ffffff;
-    --text-muted:#ffffff;
-    --text-dim:  #ffffff;
-    --shadow:    0 1px 3px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.3);
-    --shadow-card: 0 0 0 1px var(--border), 0 2px 12px rgba(0,0,0,.25);
+    --text:      #e5e7eb;
+    --text-muted:#9ca3af;
+    --text-dim:  #6b7280;
+    --shadow:    0 1px 3px rgba(0,0,0,.35);
+    --shadow-card: 0 0 0 1px var(--border);
 }
 
-/* ── Body & base text ── */
-[data-theme="dark"] body {
-    background: var(--bg);
-    color: var(--text);
-}
-
-/* ── Headings ── */
-[data-theme="dark"] h1,
-[data-theme="dark"] h2,
-[data-theme="dark"] h3,
-[data-theme="dark"] h4,
-[data-theme="dark"] h5,
-[data-theme="dark"] h6 {
-    color: var(--text);
-}
-
-/* ── Page heading & subtext ── */
-[data-theme="dark"] .page-heading {
-    color: var(--text);
-}
-[data-theme="dark"] .page-sub {
-    color: var(--text-muted);
-}
-
-/* ── Cards ── */
 [data-theme="dark"] .card {
     background: var(--bg-card);
     border-color: var(--border);
     color: var(--text);
 }
-[data-theme="dark"] .card-inner {
-    color: var(--text);
+
+[data-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-/* ── Section labels (BIO, SKILLS, etc.) ── */
-[data-theme="dark"] .section-label {
-    color: var(--text-dim);
+[data-theme="dark"] .navbar-toggler-icon {
+    filter: invert(1);
 }
 
-/* ── Paragraphs and general text ── */
-[data-theme="dark"] p {
-    color: var(--text);
-}
-
-/* ── Muted text ── */
-[data-theme="dark"] .text-muted,
-[data-theme="dark"] small {
-    color: var(--text-muted) !important;
-}
-
-/* ── Links ── */
-[data-theme="dark"] a {
-    color: var(--accent);
-}
-[data-theme="dark"] a:hover {
-    color: #a5b4fc;
-}
-
-/* ── Badges ── */
-[data-theme="dark"] .badge {
-    color: var(--text);
-}
-[data-theme="dark"] .bg-secondary {
-    background: var(--bg-hover) !important;
-    color: var(--text-muted) !important;
-    border-color: var(--border-hi) !important;
-}
-
-/* ── Form inputs ── */
-[data-theme="dark"] input[type="text"],
-[data-theme="dark"] input[type="email"],
-[data-theme="dark"] input[type="password"],
-[data-theme="dark"] input[type="url"],
-[data-theme="dark"] textarea,
-[data-theme="dark"] select,
-[data-theme="dark"] .form-control,
-[data-theme="dark"] .form-select {
-    background: #1a1d27;
-    color: var(--text);
+[data-theme="dark"] .btn-dark {
+    background: #272c36;
     border-color: var(--border-hi);
-}
-[data-theme="dark"] input[type="text"]:focus,
-[data-theme="dark"] input[type="email"]:focus,
-[data-theme="dark"] input[type="password"]:focus,
-[data-theme="dark"] input[type="url"]:focus,
-[data-theme="dark"] textarea:focus,
-[data-theme="dark"] select:focus,
-[data-theme="dark"] .form-control:focus,
-[data-theme="dark"] .form-select:focus {
-    background: #1a1d27;
     color: var(--text);
 }
-[data-theme="dark"] ::placeholder {
-    color: var(--text-dim);
+
+[data-theme="dark"] .btn-dark:hover {
+    background: #323846;
+    border-color: var(--border-hi);
+    color: var(--text);
 }
 
-/* ── Form labels ── */
-[data-theme="dark"] .form-label,
-[data-theme="dark"] label {
-    color: var(--text-muted);
-}
-
-/* ── Navbar ── */
-[data-theme="dark"] .navbar {
-    background: rgba(15,17,23,.92) !important;
-    border-bottom-color: var(--border);
-}
-[data-theme="dark"] .navbar-brand {
-    color: var(--text) !important;
-}
-[data-theme="dark"] .nav-link {
-    color: var(--text-muted) !important;
-}
-[data-theme="dark"] .nav-link:hover,
-[data-theme="dark"] .nav-link.active {
-    color: var(--text) !important;
-    background: var(--bg-hover);
-}
-
-/* ── Buttons ── */
-[data-theme="dark"] .btn-outline-primary {
+[data-theme="dark"] .btn-outline-secondary {
     border-color: var(--border-hi);
     color: var(--text-muted);
 }
-[data-theme="dark"] .btn-outline-primary:hover {
-    background: var(--accent-glow);
-    border-color: var(--accent);
-    color: var(--accent);
-}
 
-/* ── Bootstrap alerts ── */
 [data-theme="dark"] .alert-success {
-    background: rgba(34,197,94,.1);
-    border-color: rgba(34,197,94,.3);
-    color: #86efac;
+    background: rgba(34,197,94,.12);
+    border-color: rgba(34,197,94,.28);
+    color: #bbf7d0;
 }
+
 [data-theme="dark"] .alert-danger,
 [data-theme="dark"] .alert-error {
-    background: rgba(248,113,113,.1);
-    border-color: rgba(248,113,113,.3);
-    color: #fca5a5;
+    background: rgba(248,113,113,.12);
+    border-color: rgba(248,113,113,.28);
+    color: #fecaca;
 }
+
 [data-theme="dark"] .alert-warning {
-    background: rgba(245,158,11,.1);
-    border-color: rgba(245,158,11,.3);
-    color: #fcd34d;
+    background: rgba(234,179,8,.12);
+    border-color: rgba(234,179,8,.28);
+    color: #fef08a;
 }
+
 [data-theme="dark"] .alert-info {
-    background: rgba(107,147,255,.1);
-    border-color: rgba(107,147,255,.3);
-    color: #a5b4fc;
+    background: rgba(96,165,250,.12);
+    border-color: rgba(96,165,250,.28);
+    color: #bfdbfe;
 }
 
-/* ── HR divider ── */
-[data-theme="dark"] hr {
-    border-top-color: var(--border);
-}
-
-/* ── Scrollbar ── */
-[data-theme="dark"] ::-webkit-scrollbar-track {
-    background: var(--bg);
-}
-[data-theme="dark"] ::-webkit-scrollbar-thumb {
-    background: var(--border-hi);
-}
-
-/* ── Theme toggle button ── */
 #theme-toggle {
     background: transparent;
     border: 1px solid var(--border-hi);
@@ -194,93 +85,12 @@
     font-size: .85rem;
     padding: .35rem .6rem;
     line-height: 1;
-    transition: background .2s, color .2s;
     display: flex;
     align-items: center;
     gap: .3rem;
 }
+
 #theme-toggle:hover {
     background: var(--bg-hover);
     color: var(--text);
-}
-
-
-/* ── Fix btn-primary text visibility in dark mode ── */
-[data-theme="dark"] .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #ffffff;
-}
-[data-theme="dark"] .btn-primary:hover {
-    background: var(--accent-dim);
-    border-color: var(--accent-dim);
-    color: #ffffff;
-}
-
-/* ── Fix btn-close (alert dismiss X) in dark mode ── */
-[data-theme="dark"] .btn-close {
-    filter: invert(1) grayscale(100%) brightness(200%);
-}
-
-/* ── Fix navbar toggler icon in dark mode ── */
-[data-theme="dark"] .navbar-toggler-icon {
-    filter: invert(1);
-}
-
-/* ── Fix Bootstrap's hardcoded body color ── */
-[data-theme="dark"] body,
-[data-theme="dark"] .page-wrapper {
-    background-color: var(--bg) !important;
-    color: var(--text) !important;
-}
-
-/* ── Fix Bootstrap overriding paragraph/span colors ── */
-[data-theme="dark"] p,
-[data-theme="dark"] span:not(.badge):not([class*="btn"]) {
-    color: inherit;
-}
-
-/* ── Fix brand accent color in dark mode ── */
-[data-theme="dark"] .navbar-brand span {
-    color: var(--accent);
-}
-
-/* ── Fix btn-success text visibility ── */
-[data-theme="dark"] .btn-success {
-    background: var(--success);
-    border-color: var(--success);
-    color: #ffffff;
-}
-[data-theme="dark"] .btn-success:hover {
-    background: #16a34a;
-    border-color: #16a34a;
-    color: #ffffff;
-}
-
-/* ── Fix btn-warning text visibility ── */
-[data-theme="dark"] .btn-warning {
-    background: var(--warning);
-    border-color: var(--warning);
-    color: #0d0f14;
-}
-
-/* ── Fix btn-danger text visibility ── */
-[data-theme="dark"] .btn-danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #ffffff;
-}
-
-/* ── Fix btn-dark text visibility ── */
-[data-theme="dark"] .btn-dark {
-    background: #1e2333;
-    border-color: #1e2333;
-    color: #ffffff;
-}
-
-/* ── Fix btn-info text visibility ── */
-[data-theme="dark"] .btn-info {
-    background: rgba(79,124,255,.15);
-    border-color: rgba(79,124,255,.3);
-    color: #818cf8;
 }

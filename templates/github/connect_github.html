@@ -30,7 +30,17 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label">Personal Access Token</label>
+                    <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem;">
+                        <label class="form-label mb-0">Personal Access Token</label>
+                        <button type="button"
+                                data-bs-toggle="modal"
+                                data-bs-target="#tokenGuideModal"
+                                title="Token setup guide"
+                                aria-label="GitHub token setup guide"
+                                style="background:none;border:none;padding:0;color:var(--accent);cursor:pointer;font-size:.88rem;line-height:1;display:inline-flex;align-items:center;">
+                            <i class="fas fa-circle-info"></i>
+                        </button>
+                    </div>
                     <input type="password" name="access_token" class="form-control" placeholder="ghp_xxxxxxxxxxxx">
                     <p style="font-size:.77rem;color:var(--text-dim);margin-top:.45rem;line-height:1.5;">
                         Generate a token at <a href="https://github.com/settings/tokens" target="_blank" style="color:var(--accent);">github.com/settings/tokens</a> with <code style="font-family:var(--mono);font-size:.75rem;background:var(--bg-hover);padding:.1em .35em;border-radius:4px;color:var(--text-muted);">repo</code> scope.
@@ -42,6 +52,37 @@
                 </button>
 
             </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="tokenGuideModal" tabindex="-1" aria-labelledby="tokenGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text);">
+            <div class="modal-header" style="border-bottom:1px solid var(--border);padding:1rem 1.25rem;">
+                <h5 class="modal-title" id="tokenGuideModalLabel" style="font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:.5rem;">
+                    <i class="fab fa-github"></i> GitHub Token Setup
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding:1.25rem;font-size:.84rem;line-height:1.6;color:var(--text-muted);">
+                <p style="margin-bottom:.9rem;">
+                    Use a <strong>Classic token</strong> (<code>ghp_...</code>). It's the quickest to set up.
+                </p>
+
+                <p style="font-weight:600;color:var(--text);margin-bottom:.35rem;">Classic token</p>
+                <ol style="margin:0 0 1rem;padding-left:1.15rem;">
+                    <li>Open <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Tokens (classic)</a> in GitHub settings.</li>
+                    <li>Add a note like <code>DevFuse</code> and pick an expiry.</li>
+                    <li>Under <strong>repo</strong>, tick <code>repo:status</code>, <code>public_repo</code>, and <code>repo:invite</code> (or tick the whole <code>repo</code> box if you use private repos).</li>
+                    <li>Generate the token, copy it right away, and paste it here.</li>
+                </ol>
+
+                <p style="font-weight:600;color:var(--text);margin-bottom:.35rem;">Fine-grained token (optional)</p>
+                <p style="margin:0;">
+                    On <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Fine-grained tokens</a>, set repository access to <strong>All repositories</strong> (needed for creating repos), then give <strong>Administration</strong> and <strong>Contents</strong> Read &amp; write access.
+                </p>
+            </div>
         </div>
     </div>
 </div>

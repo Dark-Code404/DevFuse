@@ -28,15 +28,7 @@
 
     {% for project in projects %}
     <div class="col-md-6 col-lg-4">
-        <div class="card card-inner h-100" style="transition:border-color .2s,transform .2s;"
-             onmouseenter="this.style.borderColor='rgba(79,124,255,.35)';this.style.transform='translateY(-2px)'"
-             onmouseleave="this.style.borderColor='';this.style.transform=''">
-
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.85rem;">
-                <div style="width:34px;height:34px;border-radius:8px;background:rgba(79,124,255,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <i class="fas fa-folder" style="color:#4f7cff;font-size:.8rem;"></i>
-                </div>
-            </div>
+        <div class="card card-inner h-100">
 
             <h5 style="font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:.45rem;letter-spacing:-.2px;">
                 {{ project.title }}
@@ -56,7 +48,7 @@
     {% empty %}
     <div class="col-12">
         <div class="card card-inner text-center" style="padding:3.5rem 2rem;">
-            <div style="width:52px;height:52px;border-radius:12px;background:rgba(79,124,255,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;">
+            <div style="width:48px;height:48px;border-radius:10px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;">
                 <i class="fas fa-folder-open" style="color:var(--text-dim);font-size:1.1rem;"></i>
             </div>
             <h5 style="font-size:.95rem;font-weight:600;margin-bottom:.4rem;">No projects yet</h5>
